@@ -1,5 +1,7 @@
 # Pokémon Hoja Verde · Compañeros 3.1.0
 
+**Versión 3.3.0:** [combates, encuentros y continuidad de las partidas](RELEASE-3.3.0.md). [Comparativa con Verde Hoja, Radical Red y HeartGold](docs/comparativa-base-3.3.md).
+
 Aventura fan de Kanto para navegador, con tu líder siguiéndote y una partida personal que puedes abrir a amigos. La geometría procede de 425 mapas originales de Verde Hoja; la campaña y sus eventos siguen adaptados al motor web compartido. El arte de HeartGold se integra progresivamente sin cambiar esas coordenadas.
 
 **Jugar:** https://vladi1534.github.io/pokemon-hoja-verde-companeros/

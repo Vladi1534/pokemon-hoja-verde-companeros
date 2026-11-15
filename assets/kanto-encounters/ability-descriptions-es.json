@@ -1,0 +1,13 @@
+{
+  "hugepower": "Duplica el Ataque del Pokémon.",
+  "speedboost": "Aumenta la Velocidad un nivel al final de cada turno completo en combate.",
+  "shadowtag": "Impide que los rivales huyan o se retiren por los medios habituales. No atrapa a otro portador de Sombra Trampa.",
+  "gluttony": "Consume al llegar a la mitad de sus PS las bayas que normalmente esperaría a usar con un cuarto.",
+  "quickfeet": "Multiplica la Velocidad por 1,5 si sufre un problema de estado e ignora la reducción de Velocidad de la parálisis.",
+  "magmaarmor": "Evita que el Pokémon se congele.",
+  "snowcloak": "Aumenta la evasión durante el granizo y evita el daño de ese clima.",
+  "hustle": "Multiplica el Ataque por 1,5, pero reduce la precisión de los movimientos físicos.",
+  "suctioncups": "Impide que otro Pokémon lo expulse del combate con movimientos como Rugido o Remolino.",
+  "frisk": "Al entrar, revela el objeto equipado de un rival. En un combate doble solo examina a uno.",
+  "sandstream": "Provoca una tormenta de arena al entrar. En cuarta generación dura hasta que cambie el clima."
+}

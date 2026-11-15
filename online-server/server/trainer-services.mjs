@@ -1,3 +1,4 @@
+import {rods} from './encounters.mjs';
 import {items,stats,species,move,createMon,addMon,rng} from './creatures.mjs';
 import {natureNames,natureEffect} from './nature-guide.mjs';
 import {NATURE_PRICE,shopStocks,shopTitles,casinoPrizes} from './service-catalog.mjs';
@@ -14,6 +15,9 @@ export function serviceInteract(s,m,p,n,input={}){
  if(n.role==='casino')return {service:'casino',npc:n.id,mode:n.data.service,text:'Tus fichas quedan guardadas en el Monedero.'};
  if(n.role==='tutor')return {service:'tutor',npc:n.id,move:n.data.move,text:'Puedo enseñar Contraataque una vez, sin costo. Elige con cuidado a tu compañero.'};
  if(n.role!=='service')return undefined;
+ if(key==='rock_smash'){progress.rock_smash=true;return 'Recibiste la MO06, Golpe Roca. Con la Medalla Pantano puedes romper las rocas agrietadas. A veces se esconde un Pokémon bajo ellas.';}
+ if(key==='fishing_rod'){const rod=n.data.rod,first=!progress[rod];progress[rod]=true;m.bag[rod]=1;return (first?'¡Te regalo la '+rods[rod]+'! ':'Ya tienes la '+rods[rod]+'. ')+'Mira hacia el agua y pulsa A, o usa la caña desde Objetos Clave. Cada caña atrae especies distintas.';}
+ if(key==='safari_rules'){if(progress.safari_pass)return 'Tu entrada está lista. Cruza la puerta norte para comenzar el Safari.';if(!input.buyPass)return {service:'safari_pass',npc:n.id,text:'La expedición cuesta ₽500: 30 Safari Balls y 600 pasos. Puedes usar cebo o piedras. Al salir termina la visita.'};if(m.money<500)throw Error('Necesitas ₽500 para entrar en la Zona Safari.');m.money-=500;progress.safari_pass=true;progress.safari_balls=30;progress.safari_steps=600;return '¡Aquí tienes tus 30 Safari Balls! La entrada está al norte.';}
  if(key==='route1_potion'){if(m.rewards.route1_gift)return 'La poción que te regalé está en tu mochila. En la tienda de Ciudad Verde puedes reponer tus objetos.';grant(m,'potion');m.rewards.route1_gift=true;return 'Trabajo en la Tienda Pokémon de Ciudad Verde. ¡Toma esta Poción de muestra! La guardaste en Medicina; recupera 20 PS.';}
  if(key==='bike_voucher'){if(progress.bicycle)return '¡Ya tienes tu bicicleta! Visita el Camino de Bicis cuando puedas despertar a Snorlax.';progress.bike_voucher=true;return 'Mi Rapidash es un compañero maravilloso. ¡Gracias por escucharme! Toma este Bono Bici y cámbialo por una bicicleta en Ciudad Celeste.';}
  if(key==='bicycle'){if(progress.bicycle)return 'Disfruta de tu bicicleta. Usa el botón Bici o la tecla B para subir y bajar al aire libre.';if(!progress.bike_voucher)return 'Aceptamos el Bono Bici del presidente del Club Pokémon de Ciudad Carmín. Visítalo y escucha su historia.';progress.bicycle=true;return '¡Bono canjeado! Recibiste la Bicicleta. Está en Objetos Clave y también puedes activarla con B.';}

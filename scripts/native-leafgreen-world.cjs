@@ -8,7 +8,7 @@ module.exports=function nativeLeafGreen(world){
  const npcLook=s=>npcGraphics[s]?.key;
  const npcDir=o=>o?.symbols?.movement_type?.match(/FACE_(UP|DOWN|LEFT|RIGHT)$/)?.[1].toLowerCase()||'down';
  const ids={};for(const n of Object.values(source))ids[n.id]=links.find(l=>l.nativeId===n.id)?.legacyId||n.id;
- const tables=read('encounters.json'),overrides=JSON.parse(fs.readFileSync(path.join(root,'campaign-encounter-overrides.json'),'utf8'));
+ const catalog=require('../assets/kanto-encounters/catalog.json'),tables=catalog.maps,overrides=JSON.parse(fs.readFileSync(path.join(root,'campaign-encounter-overrides.json'),'utf8'));
  const alias=Object.fromEntries(links.map(l=>[l.legacyId,ids[l.nativeId]])),byName=Object.fromEntries(Object.values(source).map(m=>[m.sourceName,m]));
  const translation={PalletTown:'Pueblo Paleta',ViridianCity:'Ciudad Verde',PewterCity:'Ciudad Plateada',CeruleanCity:'Ciudad Celeste',LavenderTown:'Pueblo Lavanda',VermilionCity:'Ciudad Carmín',CeladonCity:'Ciudad Azulona',FuchsiaCity:'Ciudad Fucsia',CinnabarIsland:'Isla Canela',IndigoPlateau:'Meseta Añil',SaffronCity:'Ciudad Azafrán',ViridianForest:'Bosque Verde',MtMoon:'Monte Moon',RockTunnel:'Túnel Roca',DiglettsCave:'Cueva Diglett',PokemonTower:'Torre Pokémon',RocketHideout:'Guarida Rocket',SilphCo:'Silph S. A.',PokemonMansion:'Mansión Pokémon',VictoryRoad:'Calle Victoria',SeafoamIslands:'Islas Espuma',SafariZone:'Zona Safari',SSAnne:'S. S. Anne',PokemonLeague:'Liga Pokémon'};
  function title(name){let out=name;for(const [a,b]of Object.entries(translation))out=out.replace(a,b);return out.replace(/Route(\d+)/g,'Ruta $1').replace(/PokemonCenter_1F/,'Centro Pokémon').replace(/PokemonCenter_2F/,'Centro Pokémon · 2.º piso').replace(/Mart/,'Tienda Pokémon').replace(/Gym/,'Gimnasio').replace(/_B(\d)F/,' · Sótano $1').replace(/_(\d)F/,' · Piso $1').replaceAll('_',' · ').replace(/\bEast\b/g,'Este').replace(/\bWest\b/g,'Oeste').replace(/\bNorth\b/g,'Norte').replace(/\bSouth\b/g,'Sur').replace(/\bHouse(\d*)/g,'Casa $1').replace(/\bRoom(\d*)/g,'Habitación $1');}
@@ -41,7 +41,9 @@ module.exports=function nativeLeafGreen(world){
    if(w.trigger==='approach')m.doors.push(d);else m.portals.push(d);
   }
   for(const c of n.connections)for(const contact of c.contacts)m.nativeConnections.push({dir:c.direction,x:contact.from[0],y:contact.from[1],to:ids[c.destination.id],tx:contact.to[0],ty:contact.to[1],gate:contact.requiresSurf?'surf':null});
-  m.encounters=overrides[id]?{...tables[n.symbol],...overrides[id],adapted:true}:tables[n.symbol];m.pool=[...new Set(Object.values(m.encounters||{}).filter(Array.isArray).flatMap(t=>t.map(e=>e.id)))];if(m.pool.length){const rows=Object.values(m.encounters).filter(Array.isArray).flat();m.levels=[Math.min(...rows.map(e=>e.min)),Math.max(...rows.map(e=>e.max))];}
+  m.encounters=overrides[id]?{...tables[n.id],...overrides[id],adapted:true}:tables[n.id];m.pool=[...new Set(Object.values(m.encounters||{}).filter(Array.isArray).flatMap(t=>t.map(e=>e.id)))];if(m.pool.length){const rows=Object.values(m.encounters).filter(Array.isArray).flat();m.levels=[Math.min(...rows.map(e=>e.min)),Math.max(...rows.map(e=>e.max))];}
+  if(catalog.tanoby.formsBySlot[n.id]){m.encounterGate='tanoby_unlocked';m.encounters.land_mons=m.encounters.land_mons.map((row,i)=>({...row,form:catalog.tanoby.formsBySlot[n.id][i]}));}
+  if(m.encounters&&/^SafariZone_/.test(n.sourceName))m.safariRates=catalog.safari.safariFleeRate;
   const point=n.warps.find(w=>w.preferredContact&&!w.preferredContact.requiresSurf)?.preferredContact;
   m.arrival=point?{x:point.x,y:point.y}:null;
  }

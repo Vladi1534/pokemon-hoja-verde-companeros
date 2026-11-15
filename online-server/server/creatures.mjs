@@ -35,11 +35,15 @@ export function captureOdds(id,maxhp,hp,status,ball){
  const rate=Math.floor(species(id).captureRate*items[ball].rate);
  let a=Math.floor(rate*(3*maxhp-2*hp)/(3*maxhp));
  if(['slp','frz'].includes(status))a*=2;else if(['psn','tox','brn','par'].includes(status))a=Math.floor(a*1.5);
+ return shakeOdds(a);
+}
+export function shakeOdds(a){
  if(a>=255)return {a,threshold:65536,chance:1};if(a<=0)return {a,threshold:0,chance:0};
  const threshold=Math.min(65536,Math.floor(1048560/Math.floor(Math.sqrt(Math.floor(Math.sqrt(Math.floor(16711680/a)))))));
  return {a,threshold,chance:(threshold/65536)**4};
 }
-export function captureAttempt(id,maxhp,hp,status,ball,random=rng){const odds=captureOdds(id,maxhp,hp,status,ball);if(odds.chance===1)return {...odds,caught:true,shakes:3};for(let i=0;i<4;i++)if(random(65536)>=odds.threshold)return {...odds,caught:false,shakes:Math.min(i,3)};return {...odds,caught:true,shakes:3};}
+export function captureAttempt(id,maxhp,hp,status,ball,random=rng){return rollShakes(captureOdds(id,maxhp,hp,status,ball),random);}
+export function rollShakes(odds,random=rng){if(odds.chance===1)return {...odds,caught:true,shakes:3};for(let i=0;i<4;i++)if(random(65536)>=odds.threshold)return {...odds,caught:false,shakes:Math.min(i,3)};return {...odds,caught:true,shakes:3};}
 export function catchRoll(id,maxhp,hp,status,ball,random=rng){return captureAttempt(id,maxhp,hp,status,ball,random).caught;}
 
 export function addMon(member,m){if(member.party.length<6)member.party.push(m);else if(member.box.length<180){heal(m);member.box.push(m);}else throw Error('El PC está lleno.');if(!m.eggSteps)member.caught[m.species]=true;}

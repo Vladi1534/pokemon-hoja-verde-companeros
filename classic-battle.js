@@ -30,22 +30,22 @@ if(typeof Coop!=='undefined')(()=>{
   if(this.commandTurn!==key){this.commandTurn=key;this.battleMenu=you?.forceSwitch?'party':'root';}
   const own=you?.team.find(p=>p.active),multi=b.sides.length>2;
   const map=typeof Game!=='undefined'?Game.map:{};
-  const terrain=map?.kind==='cave'?'cave':map?.kind==='sea'?'water':map?.inside?'hall':map?.kind==='forest'?'forest':'meadow';
+  const terrain=({grass:'meadow',safari:'forest'})[b.habitat]||b.habitat||(map?.dungeon?'cave':map?.kind==='sea'?'water':map?.kind==='gym'?'gym':map?.kind==='forest'?'forest':map?.inside?'hall':map?.kind==='town'?'town':'meadow');
   el.className='coop-battle classic-battle '+(multi?'doubles':'singles');
-  el.dataset.terrain=terrain;
+  el.dataset.terrain=terrain;el.dataset.wild=String(['wild','ghost'].includes(b.encounter));el.dataset.safari=String(!!b.safari);
   const count={ally:0,enemy:0};
   const fighters=b.sides.slice().sort((a,c)=>Number(ours(a))-Number(ours(c))).map(s=>s.active.map(p=>{
    const ally=ours(s),side=ally?'ally':'enemy',slot=count[side]++,active=you?.side===s.id?you.team.find(m=>m.active):null;
    const mine=active?{...this.state.trainer?.party.find(m=>m.uid===active.uid),...active}:null;
    const mon=mine?{...p,...mine}:p,progress=mine?ClassicBattle.experience(mine):0;
    const sprites=typeof BATTLE_SPRITES!=='undefined'?BATTLE_SPRITES:ASSETS;
-   const source=(ally?sprites.back:sprites.front)[p.id]||ASSETS.front[p.id],cloned=!!mon.clone||mon.cloneVariant;
+   const artId=mon.form&&mon.form!=='A'?p.id+'-'+mon.form:p.id;const source=(ally?sprites.back:sprites.front)[artId]||ASSETS.front[p.id],cloned=!!mon.clone||mon.cloneVariant;
    const pic=CloneAppearance.sprite(source,p.id,cloned);
-   const bounds=sprites.bounds?.[ally?'back':'front']?.[p.id];
+   const bounds=sprites.bounds?.[ally?'back':'front']?.[artId];
    const pad=bounds?(96-bounds[3])/96*100:0;
    const scale=bounds?96/Math.max(1,bounds[3]-bounds[1]):1;
-   const hp=mine?Math.ceil(mine.hp/mine.maxHp*100):p.hp;
-   return `<div data-side="${s.id}" class="coop-fighter ${side} slot-${slot} ${p.fainted?'fainted':''}">
+   if(mine)mine.hp=Math.max(0,Math.min(mine.maxHp,mine.hp));const hp=Math.max(0,Math.min(100,mine?Math.ceil(mine.hp/mine.maxHp*100):p.hp));
+   if(b.safari&&ally)return '';return `<div data-side="${s.id}" class="coop-fighter ${side} slot-${slot} ${p.fainted?'fainted':''}">
     <div class="battle-platform"></div><img class="battle-sprite" style="--sprite-pad:${pad}%;--sprite-scale:${scale}" src="${pic}" ${cloned?`data-clone-source="${esc(source)}" data-clone-species="${p.id}"`:""} alt="${esc(p.name)} ${ally?'de espaldas':'rival'}">
     <section class="coop-fighter-card" aria-label="${esc(p.name)}: ${mine?mine.hp+' de '+mine.maxHp:hp+'%'} PS">
      <div class="classic-name"><b>${esc(p.name)}${gender(mon)}</b><span>Nv. ${mon.level||p.level}</span></div>
@@ -55,19 +55,23 @@ if(typeof Coop!=='undefined')(()=>{
     </section></div>`;
   }).join('')).join('');
   const gains=b.ended?(you?.team||[]).filter(p=>p.xpEarned).map(p=>`${p.name} +${p.xpEarned} EXP`).join(' · '):'';
-  const result=b.result==='victory'?(new Set(b.sides.filter(s=>s.owner).map(s=>s.owner)).size>1?'¡Victoria en equipo!':'¡Has ganado el combate!'):b.result==='captured'?'¡Pokémon capturado!':b.result==='escaped'?'¡Escapaste sin problemas!':b.result==='defeat'?'Tu equipo necesita descansar.':b.result==='draw'?'El combate termina en empate':b.result==='pvp'?`Gana ${this.state.members.find(m=>m.id===b.winner)?.name||'tu rival'}`:'';
+  const result=b.result==='victory'?(new Set(b.sides.filter(s=>s.owner).map(s=>s.owner)).size>1?'¡Victoria en equipo!':'¡Has ganado el combate!'):b.result==='captured'?'¡Pokémon capturado!':b.result==='escaped'?'¡Escapaste sin problemas!':b.result==='safari_fled'?'El Pokémon se alejó.':b.result==='defeat'?'Tu equipo necesita descansar.':b.result==='draw'?'El combate termina en empate':b.result==='pvp'?`Gana ${this.state.members.find(m=>m.id===b.winner)?.name||'tu rival'}`:'';
   const logs=(b.log||[]).map(l=>this.logText(l)).filter(Boolean).slice(-1);
   let message=b.ended?result:you?.forceSwitch?'Elige otro Pokémon para continuar.':you?.ready||you?.wait?(logs.at(-1)||'Esperando el siguiente turno…'):`¿Qué hará ${own?.name||'tu Pokémon'}?`;
+  if(b.safari&&!b.ended)message=b.safari.bait?'Está comiendo. ¿Qué harás?':b.safari.anger?'Está enfadado. ¿Qué harás?':'Te observa con cautela. ¿Qué harás?';
   const menu=this.battleMenu;
   let commands='';
   if(b.ended)commands=`<button class="battle-continue" id="coopBattleDone">${b.result==='defeat'?'Continuar la aventura':'Volver al mapa'} <span>▶</span></button>${gains?`<small class="battle-reward">${esc(gains)}</small>`:''}`;
   else if(!you)commands='<p>Observando el combate.</p><button id="coopBattleDone">Volver al mapa</button>';
   else if(you.ready||you.wait)commands='<p class="coop-wait">Esperando la decisión del otro entrenador…</p>';
+  else if(b.safari)commands='<div class="battle-command-grid"><button class="fight" data-safari="ball">SAFARI BALL <small>×'+b.safari.balls+'</small></button><button class="bag" data-safari="bait">CEBO</button><button class="party" data-safari="rock">PIEDRA</button><button class="run" data-safari="run">HUIR</button></div>';
   else if(menu==='moves'&&!you.forceSwitch)commands=`<div class="battle-move-grid">${you.moves.map((m,i)=>`<button data-online-choice data-move="${i}" ${m.disabled||m.pp===0?'disabled':''} style="--move-color:${typeof TYPE_COLORS!=='undefined'?TYPE_COLORS[(m.type||'normal').toLowerCase()]||'#829273':'#829273'}"><b>${esc(this.moveName(m.move))}</b><small>${esc(TYPE_NAMES[(m.type||'').toLowerCase()]||m.type||'')} · ${{Physical:'Físico',Special:'Especial',Status:'Estado'}[m.category]||''} <span>${m.pp===undefined?'Preparado':m.pp+'/'+m.maxpp+' PP'}</span></small></button>`).join('')}</div><button class="battle-back" data-battle-menu="root">‹ Volver</button>`;
   else if(menu==='party'||you.forceSwitch)commands=`<div class="battle-party-grid">${you.team.map((p,i)=>`<button data-online-choice data-switch="${i+1}" ${p.active||p.fainted||you.trapped?'disabled':''}>${CloneAppearance.image(ASSETS.front[p.id],p.id,p.cloneVariant)}<span><b>${esc(p.name)}</b><small>${p.hp}/${p.maxHp} PS</small></span></button>`).join('')}</div>${!you.forceSwitch?'<button class="battle-back" data-battle-menu="root">‹ Volver</button>':''}`;
   else commands='<div class="battle-command-grid"><button class="fight" data-battle-menu="moves"><span>⚔</span> LUCHA</button><button class="bag" id="onlineBattleBag"><span>▣</span> MOCHILA</button><button class="party" data-battle-menu="party"><span>◉</span> POKÉMON</button><button class="run" id="battleRun"><span>➜</span> HUIDA</button></div>';
   if(you?.pendingClone?.ready)commands=`<div class="clone-ready"><span>◈ ${esc(you.pendingClone.name)} · clon listo en el PC</span><button id="cloneReceive">Elegir destino / mote</button></div>`+commands;
-  el.innerHTML=`<div class="coop-battle-top"><span>${esc(b.title||'Combate Pokémon')}</span><b>Turno ${b.turn} <small id="coopDeadline"></small></b><button id="coopBattleExit" aria-label="Opciones del combate">•••</button></div><div class="coop-arena"><div class="battle-scenery" aria-hidden="true"></div>${fighters}${typeof BattleStage!=='undefined'?BattleStage.rosters(b):''}</div><div class="coop-combat-log" role="status"><span>${esc(message)}</span>${b.ended&&b.result==='defeat'?'<small>Tu progreso se conserva.</small>':''}</div><div class="coop-command-area">${commands}</div>`;
+  el.innerHTML=`<div class="coop-battle-top"><span>${esc(b.title||'Combate Pokémon')}</span><b>Turno ${b.turn} <small id="coopDeadline"></small></b><button id="coopBattleExit" aria-label="Opciones del combate">•••</button></div><div class="coop-arena"><div class="battle-scenery" aria-hidden="true"></div>${fighters}${b.safari&&typeof BattleStage!=='undefined'?`<div class="safari-observer" aria-hidden="true">${BattleStage.portrait(b.sides.find(s=>s.id===(you?.side||'p1')),true)}</div><section class="safari-counter" aria-label="Expedición Safari"><small>PARQUE SAFARI</small><b>Safari Balls <em>×${b.safari.balls}</em></b><span>${b.safari.steps} pasos restantes</span></section>`:''}${typeof BattleStage!=='undefined'?BattleStage.rosters(b):''}</div><div class="coop-combat-log" role="status"><span>${esc(message)}</span>${b.ended&&b.result==='defeat'?'<small>Tu progreso se conserva.</small>':''}</div><div class="coop-command-area">${commands}</div>`;
+  if(typeof BattleTheatre!=='undefined')BattleTheatre.scene(el,terrain,b);
+  el.querySelectorAll('[data-safari]').forEach(button=>button.onclick=()=>this.action('safari',{battle:b.id,turn:b.turn,command:button.dataset.safari}));
   const done=()=>{this.dismissed=b.id;this.battleMenu='root';this.apply(this.state);this.side();};
   if($('cloneReceive'))$('cloneReceive').onclick=()=>CloneUI.receive(b);
   if($('coopBattleDone'))$('coopBattleDone').onclick=done;

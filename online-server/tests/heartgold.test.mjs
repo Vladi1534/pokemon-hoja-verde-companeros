@@ -28,7 +28,7 @@ test('new battles use HG categories, types, priorities and native PP',()=>{
  assert.equal(detail(createMon(56,5,'QA',{abilitySlot:1})).ability,'Anger Point');assert(learnset(1,13).includes(79));
 });
 test('the complete HG roster and move metadata match the shared battle engine',()=>{
- const dex=Dex.mod('gen4');assert.equal(Object.keys(data.species).length,159);assert.equal(Object.keys(data.moves).length,467);
+ const dex=Dex.mod('gen4');assert.equal(Object.keys(data.species).length,212);assert.equal(Object.keys(data.moves).length,467);
  for(const [id,s]of Object.entries(data.species)){const d=dex.species.get(s.name);assert.deepEqual(s.types,d.types.map(t=>t.toLowerCase()));for(const [slot,aid]of Object.entries(s.abilitySlots))assert.equal(ability(createMon(+id,5,'QA',{abilitySlot:+slot})),dex.abilities.get(data.abilities[aid].slug).name);for(const [,mid]of s.levelUp)assert(data.moves[mid]);for(const mid of [...s.eggMoves,...s.machines])assert(data.moves[mid]);}
  for(const m of Object.values(data.moves)){const d=dex.moves.get(m.slug);assert(d.exists,m.slug);assert.equal(m.pp,d.pp,m.slug);assert.equal(m.category,d.category,m.slug);assert.equal(m.type,d.type.toLowerCase(),m.slug);assert.equal(m.priority,d.priority,m.slug);assert.equal(m.accuracy||true,d.accuracy,m.slug);if(m.power!==1)assert.equal(m.power,d.basePower,m.slug);}
 });

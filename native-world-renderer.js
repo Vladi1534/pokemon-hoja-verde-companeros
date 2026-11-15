@@ -34,10 +34,14 @@
    if(!replaceOver)upper.push(()=>ctx.drawImage(over,tile%32*16,Math.floor(tile/32)*16,16,16,px,py,T,T));
   }
   for(const {b,frame}of facades)actors.push({y:(b.door.y+1)*T,draw:()=>{ctx.fillStyle='#24384a';ctx.fillRect(b.door.x*T-ox,(b.door.y+.15)*T-oy,T,.85*T);NativeFacade.draw(ctx,b,frame,ox,oy,T);}});
-  for(const n of m.npcs){if(n.hideWhen&&Game.flags[n.hideWhen])continue;if(n.staticObject&&n.look!=='pc')continue;actors.push({y:n.y*T+31,draw:()=>{
+  for(const n of m.npcs){if(n.hideWhen&&Game.flags[n.hideWhen]&&!(typeof FieldScenes!=='undefined'&&FieldScenes.current?.id===n.id))continue;if(n.staticObject&&n.look!=='pc')continue;const pose=typeof FieldScenes!=='undefined'?FieldScenes.pose(n):null;actors.push({y:(pose?.y??n.y)*T+31,draw:()=>{
    if(n.staticObject)return;const f=Math.max(0,Math.min(1,1-((n.walkUntil||0)-Game.time)/.3)),nx=(n.fromX??n.x)+(n.x-(n.fromX??n.x))*f,ny=(n.fromY??n.y)+(n.y-(n.fromY??n.y))*f;
-   if(this.storyObject(ctx,n,ox,oy))return;this.person(ctx,nx*T-ox,ny*T-oy,n.dir,n.look,(n.walkUntil||0)>Game.time,n.cloneVariant);
+   if(this.storyObject(ctx,n,ox,oy))return;const sx=(pose?.x??nx)*T-ox,sy=(pose?.y??ny)*T-oy;this.person(ctx,sx,sy,pose?.dir||n.dir,n.look,pose?.moving||(n.walkUntil||0)>Game.time,n.cloneVariant);
+   if(pose?.notice){ctx.save();ctx.fillStyle='#1a283a';ctx.fillRect(sx+8,sy-25,17,20);ctx.fillStyle='#fff8da';ctx.fillRect(sx+10,sy-23,13,16);ctx.fillRect(sx+13,sy-7,5,3);ctx.fillStyle='#cb403e';ctx.fillRect(sx+15,sy-21,3,8);ctx.fillRect(sx+15,sy-11,3,3);ctx.restore();}
   }});}
+  const drawStone=(x,y)=>actors.push({y:y*T+29,draw:()=>{if(!model(ctx,'cave-stalagmite',(x+.5)*T-ox,(y+1)*T-oy,T*.92)){this.ellipse(ctx,(x+.5)*T-ox,(y+.61)*T-oy,T*.4,T*.29,'#796e70');}}});
+  for(const stone of m.smashRocks||[])if(!Game.flags[stone.id])drawStone(stone.x,stone.y);
+  if(m.stonePuzzle&&!Game.flags.tanoby_unlocked)PersonalEngine.puzzleStones(m,Game.flags).forEach(([x,y])=>drawStone(x,y));
   for(const b of m.blockers)if(!Game.flags[b.id])actors.push({y:b.y*T+29,draw:()=>{if(model(ctx,b.kind==='cutTree'?'kanto-tree':'cave-stalagmite',(b.x+.5)*T-ox,(b.y+1)*T-oy,b.kind==='cutTree'?1.3*T:T))return;const x=b.x*T-ox,y=b.y*T-oy;this.ellipse(ctx,x+T/2,y+T*.8,T*.4,T*.2,'#314530');if(b.kind==='cutTree'){this.box(ctx,x+T*.43,y+T*.48,T*.15,T*.45,'#88613d');this.ellipse(ctx,x+T/2,y+T*.3,T*.43,T*.5,'#44894e');this.ellipse(ctx,x+T*.42,y+T*.18,T*.28,T*.3,'#8abc55');}else this.ellipse(ctx,x+T/2,y+T*.5,T*.4,T*.4,'#8d8577');}});
   for(const i of m.items)if(!i.hidden&&!Game.flags[i.id])actors.push({y:i.y*T+25,draw:()=>this.item(ctx,i.x*T-ox,i.y*T-oy)});
   if(Game.lead)actors.push({y:Game.follower.py*T+30,draw:()=>this.follow(ctx,Game.follower.px*T-ox,Game.follower.py*T-oy,Game.follower.dir,!!Game.anim)});

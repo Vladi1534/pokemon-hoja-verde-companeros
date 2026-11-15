@@ -42,7 +42,7 @@ test('battle medicine emits the healed HP before retaliation and consumes exactl
  const events=s.battle.views[m.id].events.map(e=>e.line),healed=events.findIndex(l=>l.startsWith('|-heal|p1'));assert(healed>=0);const max=detail(m.party[0]).maxHp;assert(events[healed].includes(max+'/'+max));assert(events.findIndex((l,i)=>i>healed&&l.startsWith('|move|p2'))>healed);
 });
 test('all available species expose real HeartGold ability slots and a readable description',()=>{
- const abilities=new Set();for(const [id,s]of Object.entries(data.species))for(const [slot,name]of Object.entries(Dex.mod('gen4').species.get(s.name).abilities)){if(slot==='H')continue;const mon=createMon(+id,5,'qa',{abilitySlot:+slot});assert.equal(ability(mon),name);assert(Dex.mod('gen4').abilities.get(name).exists);assert(abilityDescription(name),name);assert(detail(mon).abilityDescription);abilities.add(name);}assert.equal(abilities.size,76);
+ const abilities=new Set();for(const [id,s]of Object.entries(data.species))for(const [slot,name]of Object.entries(Dex.mod('gen4').species.get(s.name).abilities)){if(slot==='H')continue;const mon=createMon(+id,5,'qa',{abilitySlot:+slot});assert.equal(ability(mon),name);assert(Dex.mod('gen4').abilities.get(name).exists);assert(abilityDescription(name),name);assert(detail(mon).abilityDescription);abilities.add(name);}assert.equal(abilities.size,87);
 });
 const ash=world.maps.route1.npcs.find(n=>n.look==='ash');
 function nearAsh(g){g.member.position={...g.member.position,map:'route1',x:ash.x,y:ash.y+1,dir:'up',seen:Date.now()-5000};}

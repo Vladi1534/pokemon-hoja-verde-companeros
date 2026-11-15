@@ -1,4 +1,4 @@
-import {encounterSlot} from './encounters.mjs';
+import {encounterSlot,rods,canFish,habitatName,safariMap,safariArea} from './encounters.mjs';
 import {serviceAction,canCycle} from './trainer-services.mjs';
 import {syncAdventureItems} from './adventure-items.mjs';
 import {migrateRules,RULES_VERSION} from './rules-migration.mjs';
@@ -9,7 +9,7 @@ import {recordMotion} from './motion.mjs';
 import {validatePortable,portable} from './portable.mjs';
 import {recoverAtCenter} from './recovery.mjs';
 import {explore,migrateTownPositions} from './exploration.mjs';
-import {newBattle,choose,timeout,concede,battleItem,flee,receiveClone} from './battles.mjs';
+import {newBattle,migrateHealth,safariTurn,choose,timeout,concede,battleItem,flee,receiveClone} from './battles.mjs';
 import {world,gate,done,locate,interact,encounter,journal,catchUp,campaignFor,challengeBlock} from './campaign.mjs';
 import {initializeMember,detail,items,useItem,decide,walked,heal,addMon,createMon,evolve,species,rng,nickname} from './creatures.mjs';
 const NOW=()=>Date.now(),dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
@@ -20,11 +20,11 @@ const fail=(s,status)=>{throw new GameError(s,status)};
 export const spawn=()=>({...world.spawn,dir:'down',fx:world.spawn.x,fy:world.spawn.y+1,fdir:'down'});
 function near(p,q,r=3){return p.map===q.map&&Math.abs(p.x-q.x)+Math.abs(p.y-q.y)<=r;}
 function memberInput(v){const name=String(v.name||'').trim().slice(0,16);if(!/^[\p{L}\p{N} _-]{1,16}$/u.test(name))fail('Escribe un nombre de 1 a 16 letras o números.');if(![1,4,7].includes(v.starter))fail('Elige tu inicial.');return {name,starter:v.starter,avatar:v.avatar==='leaf'?'leaf':'red'};}
-async function parse(db,row){row={...row,state:JSON.parse(row.state)};if(row.state.schema!==2){const old=await db.prepare('SELECT * FROM presence WHERE room = ?').bind(row.id).all();const positions=Object.fromEntries(old.results.map(p=>[p.id,{...JSON.parse(p.position),seq:p.seq,seen:p.seen}]));for(const m of row.state.members){initializeMember(m,true);m.position=positions[m.id]||{...spawn(),seq:0,seen:0};if(row.state.progress.delivered){m.bag.ball+=5;m.rewards.dex=true;}}row.state.progress.delivery=!!row.state.progress.delivered;row.state.schema=2;if(row.state.battle&&!row.state.battle.model)Object.assign(row.state.battle,{temporary:true,encounter:{kind:'practice',name:'Guías de Ruta',team:[[19,7],[10,7]],flag:'training'},model:{},participation:{},defeated:[],xp:{},evs:{},settled:!!row.state.battle.ended});row.dirty=true;}if(migrateTownPositions(row.state))row.dirty=true;if(migrateRules(row.state))row.dirty=true;return row;}
+async function parse(db,row){row={...row,state:JSON.parse(row.state)};if(row.state.schema!==2){const old=await db.prepare('SELECT * FROM presence WHERE room = ?').bind(row.id).all();const positions=Object.fromEntries(old.results.map(p=>[p.id,{...JSON.parse(p.position),seq:p.seq,seen:p.seen}]));for(const m of row.state.members){initializeMember(m,true);m.position=positions[m.id]||{...spawn(),seq:0,seen:0};if(row.state.progress.delivered){m.bag.ball+=5;m.rewards.dex=true;}}row.state.progress.delivery=!!row.state.progress.delivered;row.state.schema=2;if(row.state.battle&&!row.state.battle.model)Object.assign(row.state.battle,{temporary:true,encounter:{kind:'practice',name:'Guías de Ruta',team:[[19,7],[10,7]],flag:'training'},model:{},participation:{},defeated:[],xp:{},evs:{},settled:!!row.state.battle.ended});row.dirty=true;}if(migrateTownPositions(row.state))row.dirty=true;if(migrateRules(row.state))row.dirty=true;if(migrateHealth(row.state))row.dirty=true;return row;}
 async function rowFor(db,id){const row=await db.prepare('SELECT * FROM rooms WHERE id = ?').bind(id).first();if(!row)fail('No encontramos esa sala.',404);return parse(db,row);}
 async function auth(row,token){const h=await digest(token||'');const m=row.state.members.find(m=>m.secret===h);if(!m)fail('La llave de este entrenador no es válida. Recupera su enlace privado.',401);return m;}
 async function save(db,row){const r=await db.prepare('UPDATE rooms SET state = ?, revision = revision + 1, updated = ? WHERE id = ? AND revision = ?').bind(JSON.stringify(row.state),NOW(),row.id,row.revision).run();return r.meta.changes===1;}
-export function view(row,me,extra={}){const s=row.state,b=battleFor(s,me),ctx=campaignFor(s,me);syncAdventureItems(me,ctx.progress);return {ok:true,version:'3.2.0-beta',room:row.id,invite:row.invite,revision:row.revision,me:me.id,serverTime:NOW(),navigation:navigationState(ctx,me,!s.proposal&&!inBattle(s,me)&&!me.spotted),personal:!!s.personal,host:s.hostId||s.members[0].id,open:s.open!==false,progress:{...ctx.progress,...s.sharedGates},journal:journal(ctx),members:s.members.filter(m=>!m.departed).map(m=>({id:m.id,name:m.name,starter:m.starter,avatar:m.avatar,levelBonus:m.levelBonus||0,medals:Object.keys(campaignFor(s,m).progress).filter(k=>/^badge[1-8]$/.test(k)&&campaignFor(s,m).progress[k]).length,leader:m.party.find(p=>!p.eggSteps)?.species||m.starter,leaderClone:!!m.party.find(p=>!p.eggSteps)?.clone,cycling:!!m.cycling,position:m.position,motion:m.motion||null})),catalog:items,trainer:{collected:Object.fromEntries(world.maps[me.position.map].items.filter(i=>me.rewards[i.id]).map(i=>[i.id,true])),party:me.party.map(detail),box:me.box.map(detail),bag:me.bag,expShareUid:me.expShareUid||null,caughtIds:Object.keys(me.caught).map(Number),money:me.money,coins:me.coins||0,cycling:!!me.cycling,caught:Object.keys(me.caught).length,daycare:{location:me.daycare.location,mons:me.daycare.mons.map(detail),egg:!!me.daycare.egg},spotted:me.spotted||null,repel:me.repel||0},proposal:s.proposal&&s.proposal.expires>NOW()?s.proposal:null,battles:allBattles(s).filter(b=>!b.ended).map(b=>({id:b.id,title:b.encounter.name,players:Object.values(b.owners)})),battle:b?{...b.common,you:b.views[me.id]||null}:null,...extra};}
+export function view(row,me,extra={}){const s=row.state,b=battleFor(s,me),ctx=campaignFor(s,me);syncAdventureItems(me,ctx.progress);return {ok:true,version:'3.3.0-beta',room:row.id,invite:row.invite,revision:row.revision,me:me.id,serverTime:NOW(),navigation:navigationState(ctx,me,!s.proposal&&!inBattle(s,me)&&!me.spotted),personal:!!s.personal,host:s.hostId||s.members[0].id,open:s.open!==false,progress:{...ctx.progress,...s.sharedGates},journal:journal(ctx),members:s.members.filter(m=>!m.departed).map(m=>({id:m.id,name:m.name,starter:m.starter,avatar:m.avatar,levelBonus:m.levelBonus||0,medals:Object.keys(campaignFor(s,m).progress).filter(k=>/^badge[1-8]$/.test(k)&&campaignFor(s,m).progress[k]).length,leader:m.party.find(p=>!p.eggSteps)?.species||m.starter,leaderClone:!!m.party.find(p=>!p.eggSteps)?.clone,cycling:!!m.cycling,position:m.position,motion:m.motion||null})),catalog:items,trainer:{collected:Object.fromEntries(world.maps[me.position.map].items.filter(i=>me.rewards[i.id]).map(i=>[i.id,true])),party:me.party.map(detail),box:me.box.map(detail),bag:me.bag,expShareUid:me.expShareUid||null,caughtIds:Object.keys(me.caught).map(Number),money:me.money,coins:me.coins||0,cycling:!!me.cycling,caught:Object.keys(me.caught).length,daycare:{location:me.daycare.location,mons:me.daycare.mons.map(detail),egg:!!me.daycare.egg},spotted:me.spotted||null,repel:me.repel||0},proposal:s.proposal&&s.proposal.expires>NOW()?s.proposal:null,battles:allBattles(s).filter(b=>!b.ended).map(b=>({id:b.id,title:b.encounter.name,players:Object.values(b.owners)})),battle:b?{...b.common,you:b.views[me.id]||null}:null,...extra};}
 function adopt(s){if(s.personal)return;for(const m of s.members){m.progress=structuredClone(s.progress);m.league=s.league||0;}s.personal=true;s.hostId=s.members[0].id;s.sharedGates={};s.open=true;}
 function importMember(raw,secret,atStart=false){const value=validatePortable(raw),m=value.trainer;m.secret=secret;if(atStart)m.position=spawn();Object.assign(m.position,{seen:NOW(),seq:0});return m;}
 async function host(db,v,request){
@@ -64,6 +64,12 @@ export function pureAction(s,me,v,now){
 }
 function tickBattles(s,now){if(!s.personal)return timeout(s,now);stashBattle(s);let changed=false;for(const b of Object.values(s.battles)){s.battle=b;changed=timeout(s,now)||changed;stashBattle(s);}return changed;}
 
+function endSafari(m,f,notice){delete f.safari_pass;delete f.safari_steps;delete f.safari_balls;const gate=world.maps.frlg_11_00;m.position={...m.position,map:gate.id,...gate.arrival,fx:gate.arrival.x,fy:gate.arrival.y,dir:'down',notice};m.travelGrace=3;delete m.spotted;}
+function startWild(s,m,map,method,now){
+ const {id,level,form}=encounterSlot(map,method);
+ if(safariMap(map)){const f=campaignFor(s,m).progress;if(!f.safari_pass){f.safari_pass=true;f.safari_balls=30;f.safari_steps=600;}}
+ newBattle(s,{kind:'coop',players:[m.id],encounter:{kind:'wild',name:species(id).name+' salvaje',team:[[id,level]],form,method,habitat:habitatName(map,method),safari:safariMap(map),fleeRate:map.safariRates?.[id]}},now);
+}
 function movePlayer(s,m,v,now){
  const ctx=campaignFor(s,m),steps=Array.isArray(v.steps)?v.steps:[];
  // Older saves can contain a sight lock for an unavailable/completed trainer.
@@ -84,14 +90,20 @@ function movePlayer(s,m,v,now){
   const before=m.position;nav=previewNavigation(nav,steps[i],movementClock(now,v.times?.[i]));
   m.position=nav.position;path.push({...m.position});
   if(!nav.moved)continue;
+  if(world.maps[before.map].stonePuzzle){for(const [k,vv]of Object.entries(nav.progress))if(k.startsWith('tanoby_'))ctx.progress[k]=vv;if(before.map!==m.position.map&&!ctx.progress.tanoby_unlocked)for(let k=0;k<7;k++)delete ctx.progress['tanoby_stone_'+k];}
+  if(before.map!==m.position.map)for(const r of world.maps[before.map].smashRocks||[])delete ctx.progress[r.id];
+  if(safariArea(world.maps[before.map])&&!safariArea(world.maps[m.position.map])){delete ctx.progress.safari_pass;delete ctx.progress.safari_steps;delete ctx.progress.safari_balls;}
+  else if(safariMap(world.maps[before.map])&&before.map===m.position.map){
+   const f=ctx.progress;if(!f.safari_pass){f.safari_pass=true;f.safari_steps=600;f.safari_balls=30;}
+   if(--f.safari_steps<=0){endSafari(m,f,'Se acabaron los pasos. ¡Gracias por visitar la Zona Safari!');path[path.length-1]={...m.position};moved++;break;}
+  }
   moved++;m.repel=nav.repel;m.travelGrace=nav.grace;
   if(!canCycle(world.maps[m.position.map],m.position))m.cycling=false;else if(world.maps[m.position.map].native?.name==='Route17'&&ctx.progress.bicycle)m.cycling=true;
   if(m.position.map==='oneisland')ctx.progress.oneisland=true;
   if(world.maps[before.map]?.native?.name.startsWith('PokemonLeague_')&&!world.maps[m.position.map]?.native?.name.startsWith('PokemonLeague_'))ctx.league=0;
   if(nav.event?.kind==='trainer'){m.spotted=nav.event.npc;break;}
   if(nav.event?.kind==='wild'){
-   const map=world.maps[m.position.map],{id,level}=encounterSlot(map,map.grid[m.position.y][m.position.x]===3);
-   newBattle(s,{kind:'coop',players:[m.id],encounter:{kind:'wild',name:species(id).name+' salvaje',team:[[id,level]]}},now);break;
+   startWild(s,m,world.maps[m.position.map],nav.event.method,now);break;
   }
   // Never accept a later map's inputs in the same packet as its portal.
   if(nav.event?.kind==='portal')break;
@@ -120,12 +132,22 @@ function campaignAction(s,me,v,now){const ctx=campaignFor(s,me),p=me.position,bu
  if(s.open===false){if(v.action==='sync')return false;fail('El anfitrión cerró el mundo. Guarda y continúa en solitario.');}
 
  if(v.action==='sync')return movePlayer(s,me,v,now);
+ if(v.action==='safari'){safariTurn(s,me,v,now);const f=ctx.progress;if(!f.safari_balls&&s.battle?.ended)endSafari(me,f,'Se acabaron las Safari Balls. Has vuelto a la entrada.');return '';}
  if(v.action==='choose'){choose(s,me,v,now);return '';}
  if(v.action==='battle_item'){battleItem(s,me,v,now);return '';}
  if(v.action==='clone_receive'){receiveClone(s,me,v,now);return ''; }
  if(v.action==='flee'){flee(s,me,v,now);return '';}
  if(v.action==='concede'){concede(s,me,now);return '';}
  if(inBattle(s,me))fail('Termina el combate antes de continuar.');
+ if(v.action==='smash'){if(me.spotted||s.proposal)fail('Termina primero el encuentro pendiente.');const map=world.maps[p.map],r=map.smashRocks?.find(r=>r.id===v.rock);
+  if(!r||Math.abs(p.x-r.x)+Math.abs(p.y-r.y)!==1||ctx.progress[r.id])fail('Acércate a una roca agrietada.');if(!ctx.progress.rock_smash||!ctx.progress.badge6)fail('Necesitas la MO06 del Balneario Ascuas y la Medalla Pantano.');ctx.progress[r.id]=true;
+  if(map.encounters?.rock_smash_mons?.length&&me.party.some(q=>!q.eggSteps&&q.hp>0)&&rng(100)<map.encounters.rates.rock_smash_mons)startWild(s,me,map,'rock_smash_mons',now);return 'Usaste Golpe Roca. ¡La roca se hizo añicos!';}
+ if(v.action==='fish'){
+  if(me.spotted||s.proposal)fail('Atiende primero al entrenador que te espera.');
+  if(!Object.hasOwn(rods,v.rod))fail('Elige una caña válida.');syncAdventureItems(me,ctx.progress);if(!me.bag[v.rod])fail('Todavía no tienes esa caña.');
+  const map=world.maps[p.map];if(!canFish(map,p)||!map.encounters?.[v.rod]?.length)fail('Mira hacia un tramo de agua en el que se pueda pescar.');if(!me.party.some(q=>!q.eggSteps&&q.hp>0))fail('Primero recupera a tu equipo.');
+  if(rng(100)<20)return 'Lanzaste el sedal… No ha picado nada.';startWild(s,me,map,v.rod,now);return '¡Ha picado un Pokémon!';
+ }
  if(v.action==='explore')return explore(ctx,me,p,v.object);
  if(v.action==='quest'){const n=locate(p,v.npc);return interact(ctx,me,p,n,v);}
  if(v.action==='propose'){
@@ -171,5 +193,5 @@ async function mutate(db,id,token,input){for(let attempt=0;attempt<6;attempt++){
 }
 export async function execute(db,v,token,request){if(String(v.action).startsWith('social_')){try{return await socialExecute(db,v,token,request);}catch(e){throw new GameError(e.message,e.status||400);}}if(v.action==='host')return host(db,v,request);if(v.action==='create')return create(db,v,request);if(v.action==='join')return v.portable?joinPersonal(db,v):join(db,v);if(v.action!=='sync'&&!/^[a-zA-Z0-9-]{8,80}$/.test(v.requestId||''))fail('Falta el identificador de la acción.');const r=await mutate(db,String(v.room||''),token,v);return view(r.row,r.me,{message:r.message,dialog:r.dialog,...v.action!=='sync'?{portable:portable(r.row.state,r.me)}:{}});}
 const origins=new Set(['https://vladi1534.github.io','http://terminal.local:4173']);
-export async function handle(request,db){const url=new URL(request.url),origin=request.headers.get('origin'),allowed=!origin||origin===url.origin||origins.has(origin),headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Origin','Access-Control-Allow-Methods':'POST, GET, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization','Referrer-Policy':'no-referrer'};if(origin&&allowed)headers['Access-Control-Allow-Origin']=origin;const respond=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers});if(!allowed)return respond({error:'Origen no permitido.'},403);if(request.method==='OPTIONS')return new Response(null,{status:204,headers});if(request.method==='GET')return respond({service:'Kanto Compañeros',version:'3.2.0-beta',ok:!!db});if(request.method!=='POST')return respond({error:'Método no permitido.'},405);
+export async function handle(request,db){const url=new URL(request.url),origin=request.headers.get('origin'),allowed=!origin||origin===url.origin||origins.has(origin),headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Origin','Access-Control-Allow-Methods':'POST, GET, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization','Referrer-Policy':'no-referrer'};if(origin&&allowed)headers['Access-Control-Allow-Origin']=origin;const respond=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers});if(!allowed)return respond({error:'Origen no permitido.'},403);if(request.method==='OPTIONS')return new Response(null,{status:204,headers});if(request.method==='GET')return respond({service:'Kanto Compañeros',version:'3.3.0-beta',ok:!!db});if(request.method!=='POST')return respond({error:'Método no permitido.'},405);
  try{if(!db)fail('El servicio está iniciando.',503);const raw=await request.text();if(raw.length>2000000)fail('Solicitud demasiado grande.',413);const v=JSON.parse(raw);if(!v||typeof v!=='object'||Array.isArray(v))fail('Solicitud inválida.');return respond(await execute(db,v,(request.headers.get('authorization')||'').replace(/^Bearer /,''),request));}catch(e){if(e instanceof SyntaxError)return respond({error:'Solicitud inválida.'},400);if(!(e instanceof GameError))console.error('coop request failed',e.stack);return respond({error:e instanceof GameError?e.message:'No pudimos completar la acción. Vuelve a intentarlo.'},e.status||500);}}

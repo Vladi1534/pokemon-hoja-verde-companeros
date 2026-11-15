@@ -113,6 +113,7 @@ export function encounter(s,m,p,n){const reason=challengeBlock(s,n);if(reason)th
  if(['snorlax','snorlax16'].includes(n.data?.key)){if(!f.flute)throw Error(gate(s,'flute'));team=[[143,30]];kind='wild';}
  if(n.id==='pallet_lab_rival'||n.id==='route22_rival'){team=team.map(([id,l])=>[id===4?({1:4,4:7,7:1}[m.starter]):id,l]);}
  // The challenged trainer's starter selects the rival branch for the whole encounter.
+ if(n.id==='cerulean_bridge_rival')team=[[17,17],[63,16],[19,15],[{1:5,4:8,7:2}[m.starter],18]];
  if(n.id==='ssanne_rival')team=[[17,19],[20,16],[64,18],[{1:5,4:8,7:2}[m.starter],20]];
  if(n.id==='silph_2_rival')team={1:[[18,37],[102,38],[130,35],[65,35],[6,40]],4:[[18,37],[58,38],[102,35],[65,35],[9,40]],7:[[18,37],[130,38],[58,35],[65,35],[3,40]]}[m.starter];
  if(n.role==='league'&&s.league===4)team=[[18,59],[65,57],[112,59],...({1:[[103,59],[130,61],[6,63]],4:[[59,59],[103,61],[9,63]],7:[[130,59],[59,61],[3,63]]}[m.starter])];

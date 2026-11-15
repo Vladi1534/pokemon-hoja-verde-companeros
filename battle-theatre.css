@@ -1,0 +1,14 @@
+/* The DS field and OBJ bases are separate layers, so the sprites remain anchored in doubles. */
+.coop-battle.classic-battle[data-theatre-terrain] .battle-scenery{background-position:center;background-size:100% 100%;background-repeat:no-repeat;image-rendering:pixelated;opacity:1;pointer-events:none}
+.coop-battle.classic-battle[data-theatre-terrain] .battle-scenery::before,.coop-battle.classic-battle[data-theatre-terrain] .battle-scenery::after{display:none}
+.coop-battle.classic-battle[data-theatre-terrain] .battle-platform{border:0;border-radius:0;box-shadow:none;background-color:transparent;background-repeat:no-repeat;background-size:100% 100%;background-position:center;image-rendering:pixelated;pointer-events:none}
+.coop-battle.classic-battle[data-theatre-terrain] .coop-fighter.ally .battle-platform{height:24%;bottom:0}
+.coop-battle.classic-battle[data-theatre-terrain] .coop-fighter.enemy .battle-platform{height:16%;top:40%}
+.coop-battle.classic-battle.doubles[data-theatre-terrain] .coop-fighter.ally.slot-0 .battle-platform{bottom:15%}
+.coop-battle.classic-battle.doubles[data-theatre-terrain] .coop-fighter.enemy.slot-0 .battle-platform{top:31%}
+.battle-theatre-layer{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;image-rendering:pixelated}
+.coop-battle.classic-battle[data-theatre-move] .coop-fighter.attacking .battle-sprite,.coop-battle.classic-battle[data-theatre-move] .coop-fighter.hurt .battle-sprite,.coop-battle.classic-battle[data-theatre-capture] .battle-sprite{animation:none}
+.coop-battle.classic-battle[data-theatre-move] .move-flare,.coop-battle.classic-battle[data-theatre-capture] .capture-ball{display:none}
+@media(prefers-reduced-motion:reduce){.coop-battle.classic-battle[data-theatre-terrain] .battle-sprite{animation:none!important}}
+
+.coop-battle.classic-battle.singles[data-theatre-terrain] .coop-fighter.ally .battle-platform{width:57%;left:-4%}

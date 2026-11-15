@@ -1,7 +1,9 @@
+import {habitatAt,safariArea} from './encounters.mjs';
 import {world,gate,done,challengeBlock} from './campaign.mjs';
 import {nativeCell} from './native-state.mjs';
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 export function walkable(map,x,y,state){const m=world.maps[map],t=state&&m?.native?nativeCell(m,x,y,state).grid:m?.grid[y]?.[x];return t!==undefined&&![2,3,7,10].includes(t)&&(!state||!(m.blockers||[]).some(b=>b.x===x&&b.y===y&&!state.progress[b.id]&&!state.sharedGates?.[b.id]))&&!m.npcs.some(n=>!n.staticObject&&n.x===x&&n.y===y&&!(state&&n.hideWhen&&done(state,n.hideWhen)))&&!m.signs.some(n=>n.x===x&&n.y===y);}
+export function puzzleStones(m,f){return m.stonePuzzle.stones.map(([x,y],i)=>{const v=f['tanoby_stone_'+i];return v===undefined?[x,y]:[v%256,Math.floor(v/256)];});}
 export function nativeStep(p,dir,state={progress:{}}){
  const m=world.maps[p.map],[dx,dy]=dirs[dir];let x=p.x+dx,y=p.y+dy;
  const transition=m.nativeConnections?.find(c=>c.dir===dir&&c.x===p.x&&c.y===p.y)&&(x<0||y<0||x>=m.w||y>=m.h)?m.nativeConnections.find(c=>c.dir===dir&&c.x===p.x&&c.y===p.y):null;
@@ -16,6 +18,9 @@ export function nativeStep(p,dir,state={progress:{}}){
  let warp=[...m.doors,...m.portals].find(w=>w.x===x&&w.y===y&&(!w.dir||w.dir===dir));
  const ledge=m.native.behavior[y]?.[x];
  if(!warp&&ledge>=0x38&&ledge<=0x3f){const required={56:'right',57:'left',58:'up',59:'down',60:'up',61:'up',62:'down',63:'down'}[ledge];if(dir!==required)return moving;x+=dx;y+=dy;warp=[...m.doors,...m.portals].find(w=>w.x===x&&w.y===y&&(!w.dir||w.dir===dir));}
+ const rock=m.smashRocks?.find(r=>r.x===x&&r.y===y&&!state.progress[r.id]);if(rock)return {...moving,notice:'Una roca agrietada corta el paso. Examínala con A.'};
+ if(m.stonePuzzle&&!state.progress.tanoby_unlocked){const stones=puzzleStones(m,state.progress),i=stones.findIndex(([a,b])=>a===x&&b===y);if(i>=0){const tx=x+dx,ty=y+dy,t=m.grid[ty]?.[tx];if(!done(state,'strength_use')||t===undefined||[2,3,7,8,10].includes(t)||stones.some(([a,b])=>a===tx&&b===ty))return moving;
+   return {...moving,x,y,fx:p.x,fy:p.y,fdir:dir,pushStone:{i,tx,ty}};}}
  const t=nativeCell(m,x,y,state).grid;
  if(t===undefined||[2,7,10].includes(t)||t===3&&!done(state,'surf'))return t===3?{...moving,notice:gate(state,'surf')}:moving;
  if(m.blockers.some(b=>b.x===x&&b.y===y&&!state.progress[b.id]&&!state.sharedGates?.[b.id]))return moving;
@@ -32,6 +37,7 @@ export function visibleTrainer(nav,now){
  const p=nav.position,map=world.maps[p.map],state={progress:nav.progress};
  return map.npcs.find(n=>{
   if(n.role!=='trainer'||done(state,n.id)||challengeBlock(state,n))return false;
+  if(n.data.sceneTriggers)return !nav.progress.bill&&n.data.sceneTriggers.some(q=>q.x===p.x&&q.y===p.y);
   const [dx,dy]=dirs[trainerFacing(n,now)];
   for(let i=1;i<=(n.data.sight??4);i++){
    const x=n.x+dx*i,y=n.y+dy*i;
@@ -52,14 +58,17 @@ export function encounterRoll(id,step,p){
 export function previewNavigation(nav,dir,now){
  const p=advance(nav.position,[dir],{progress:nav.progress,league:nav.league}),moved=p.map!==nav.position.map||p.x!==nav.position.x||p.y!==nav.position.y;
  const next={...nav,position:p,event:null,moved};
+ if(p.pushStone){const {i,tx,ty}=p.pushStone;delete p.pushStone;next.progress={...nav.progress,['tanoby_stone_'+i]:ty*256+tx};const m=world.maps[p.map],stones=puzzleStones(m,next.progress);if(m.stonePuzzle.targets.every(([x,y])=>stones.some(([a,b])=>a===x&&b===y))){next.progress.tanoby_unlocked=true;p.notice='¡Las siete piedras encajan! Un eco despierta en las Cámaras Tanoby.';}}
+ if(moved&&p.map!==nav.position.map&&safariArea(world.maps[p.map])&&!safariArea(world.maps[nav.position.map])&&!nav.progress.safari_pass){return {...next,position:{...nav.position,dir,notice:'Antes de entrar, habla con la guía junto a la puerta: ₽500, 30 Safari Balls y 600 pasos.'},moved:false};}
  if(!moved)return next;
  next.steps++;next.repel=Math.max(0,nav.repel-1);next.grace=Math.max(0,(nav.grace||0)-1);
  if(p.map!==nav.position.map){next.grace=2;next.event={kind:'portal',map:p.map};return next;}
  const trainer=visibleTrainer(next,now);
  if(trainer){next.event={kind:'trainer',npc:trainer};return next;}
  const map=world.maps[p.map];
- if(next.enabled&&next.healthy&&!next.grace&&!next.repel&&map.pool.length&&(map.native?map.native.encounter[p.y][p.x]!==0||map.grid[p.y][p.x]===3&&map.encounters?.water_mons?.length:[4,6].includes(map.grid[p.y][p.x])||map.encounters&&map.dungeon||map.kind==='sea')&&encounterRoll(next.id,next.steps,p)<.1)next.event={kind:'wild'};
+ const method=habitatAt(map,p),baseRate=map.encounters?.rates?.[method]??10;
+ if(method&&(!map.encounterGate||nav.progress[map.encounterGate])&&next.enabled&&next.healthy&&!next.grace&&!next.repel&&encounterRoll(next.id,next.steps,p)<baseRate/100*(nav.cycling?.8:1))next.event={kind:'wild',method};
  return next;
 }
-export function navigationState(ctx,m,enabled=true){return {version:1,id:m.id,league:ctx.league||0,position:{...m.position},steps:m.steps||0,repel:m.repel||0,grace:m.travelGrace||0,progress:{...ctx.progress,...ctx.sharedGates},enabled,healthy:m.party.some(p=>!p.eggSteps&&p.hp>0)};}
+export function navigationState(ctx,m,enabled=true){return {version:1,cycling:!!m.cycling,id:m.id,league:ctx.league||0,position:{...m.position},steps:m.steps||0,repel:m.repel||0,grace:m.travelGrace||0,progress:{...ctx.progress,...ctx.sharedGates},enabled,healthy:m.party.some(p=>!p.eggSteps&&p.hp>0)};}
 export function movementClock(now,sent){return Number.isFinite(sent)?Math.max(now-3000,Math.min(now,sent)):now;}

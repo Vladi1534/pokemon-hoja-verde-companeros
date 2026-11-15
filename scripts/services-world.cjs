@@ -8,6 +8,12 @@ module.exports=function(world){
   const name=m.native.name;
   const floor=/DepartmentStore_(\d)F/.exec(name);if(floor)m.name='Grandes Almacenes · '+floor[1]+'.º piso';if(name==='CeladonCity_DepartmentStore_Roof')m.name='Grandes Almacenes · Azotea';if(name==='CeladonCity_GameCorner_PrizeRoom')m.name='Casino · Sala de premios';if(name==='CeruleanCity_BikeShop')m.name='Tienda de bicicletas';
   for(const n of m.npcs){const obj=source[m.native.id]?.events.objects[n.nativeIndex];if(obj)n.nativeScript=obj.symbols?.script;}
+  const rawMap=source[m.native.id],rocks=rawMap.events.objects.filter(o=>o.symbols.script==='EventScript_RockSmash');
+  if(rocks.length)m.smashRocks=rocks.map(o=>({id:m.id+'_smash_'+o.index,x:o.x,y:o.y}));
+  if(name==='OneIsland_KindleRoad_EmberSpa')assign(m,4,'service','Maestro de Golpe Roca',{key:'rock_smash'});
+  if(name==='SevenIsland_SevaultCanyon_TanobyKey')m.stonePuzzle={stones:rawMap.events.objects.filter(o=>o.symbols.script==='EventScript_StrengthBoulder').map(o=>[o.x,o.y]),targets:rawMap.events.coordinates.filter(o=>o.symbols.script?.includes('Switch')).map(o=>[o.x,o.y])};
+  const rod={VermilionCity_House1:'old_rod',FuchsiaCity_House2:'good_rod',Route12_FishingHouse:'super_rod'}[name];if(rod)assign(m,0,'service','Gurú de la pesca',{key:'fishing_rod',rod});
+  if(name==='FuchsiaCity_SafariZone_Entrance')assign(m,1,'service','Guía de la Zona Safari',{key:'safari_rules'});
   if(/PokemonCenter_1F$/.test(name)){
    const joy=m.npcs.find(n=>n.role==='heal');if(!joy)throw Error('Center has no nurse '+m.id);
    let x=joy.x+2,y=joy.y;if(m.npcs.some(n=>n.x===x&&n.y===y))x=joy.x-2;
@@ -16,6 +22,10 @@ module.exports=function(world){
   }
   for(const n of m.npcs.filter(n=>n.role==='shop')){
    n.data.stock=/ViridianCity/.test(name)?'early':/PewterCity/.test(name)?'pewter':/CeruleanCity/.test(name)?'cerulean':/Fuchsia|Cinnabar|Saffron|Indigo|Island/.test(name)?'late':'standard';
+  }
+  if(name==='CeruleanCity'){
+   const raw=source[m.native.id].events,object=raw.objects.find(o=>o.symbols.graphics_id==='OBJ_EVENT_GFX_BLUE'),triggers=raw.coordinates.filter(o=>o.symbols?.var==='VAR_MAP_SCENE_CERULEAN_CITY_RIVAL').map(o=>({x:o.x,y:o.y}));
+   if(object&&triggers.length){const id='cerulean_bridge_rival';m.npcs.push({id,x:object.x,y:object.y,homeX:object.x,homeY:object.y,dir:'down',look:'native_blue',nativeGraphic:'OBJ_EVENT_GFX_BLUE',name:'Azul',role:'trainer',hideWhen:id,data:{team:[[17,17],[63,16],[19,15],[5,18]],trainerPic:106,sceneTriggers:triggers,sight:0,quote:'¡Ahí estás! ¿También vas a ver a Bill? Antes quiero ver cuánto ha crecido tu equipo.',after:'Vas por buen camino. Bill vive más allá del puente. ¡A ver quién llega más lejos!'}});}
   }
   if(name==='Route1'){
    const native=m.npcs.find(n=>n.nativeIndex===0),old=m.npcs.find(n=>n.id==='route1_gift');
