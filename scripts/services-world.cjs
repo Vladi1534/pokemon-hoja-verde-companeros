@@ -10,14 +10,27 @@ module.exports=function(world){
   for(const n of m.npcs){const obj=source[m.native.id]?.events.objects[n.nativeIndex];if(obj)n.nativeScript=obj.symbols?.script;}
   const rawMap=source[m.native.id],rocks=rawMap.events.objects.filter(o=>o.symbols.script==='EventScript_RockSmash');
   if(rocks.length)m.smashRocks=rocks.map(o=>({id:m.id+'_smash_'+o.index,x:o.x,y:o.y}));
+  if(name==='Route2_EastBuilding')assign(m,1,'service','Ayudante de Oak',{key:'flash_gift'});
   if(name==='OneIsland_KindleRoad_EmberSpa')assign(m,4,'service','Maestro de Golpe Roca',{key:'rock_smash'});
   if(name==='SevenIsland_SevaultCanyon_TanobyKey')m.stonePuzzle={stones:rawMap.events.objects.filter(o=>o.symbols.script==='EventScript_StrengthBoulder').map(o=>[o.x,o.y]),targets:rawMap.events.coordinates.filter(o=>o.symbols.script?.includes('Switch')).map(o=>[o.x,o.y])};
   const rod={VermilionCity_House1:'old_rod',FuchsiaCity_House2:'good_rod',Route12_FishingHouse:'super_rod'}[name];if(rod)assign(m,0,'service','Gurú de la pesca',{key:'fishing_rod',rod});
   if(name==='FuchsiaCity_SafariZone_Entrance')assign(m,1,'service','Guía de la Zona Safari',{key:'safari_rules'});
   if(/PokemonCenter_1F$/.test(name)){
    const joy=m.npcs.find(n=>n.role==='heal');if(!joy)throw Error('Center has no nurse '+m.id);
-   let x=joy.x+2,y=joy.y;if(m.npcs.some(n=>n.x===x&&n.y===y))x=joy.x-2;
-   if(m.npcs.some(n=>n.x===x&&n.y===y))throw Error('Nature nurse cell occupied '+m.id);
+   // The next workstation is an open native tile behind the raised counter;
+   // two tiles from Joy is a solid machine whose artwork has no occlusion.
+   const y=joy.y,open=(x,y)=>m.grid[y]?.[x]!==undefined&&![2,3,7,10].includes(m.grid[y][x]);
+   const stations=[joy.x+1,joy.x-1,joy.x+2,joy.x-2].filter(x=>open(x,y)&&m.native.behavior[y+1]?.[x]===0x80&&open(x,y+2));
+   let x=stations.find(x=>!m.npcs.some(n=>n.x===x&&n.y===y));
+   if(x===undefined){
+    // Indigo's imported visitor used the spare workstation. Put that resident
+    // on the public floor, with the two nurses behind the actual counter.
+    x=stations.find(x=>m.npcs.some(n=>n.x===x&&n.y===y&&n.role==='talk'));
+    const visitor=m.npcs.find(n=>n.x===x&&n.y===y&&n.role==='talk');
+    if(visitor){const spots=[];for(let yy=y+2;yy<Math.min(m.h,y+6);yy++)for(let xx=Math.max(0,x-3);xx<Math.min(m.w,x+5);xx++)if(open(xx,yy)&&![...m.npcs,...m.doors,...m.portals,...m.signs].some(n=>n.x===xx&&n.y===yy))spots.push({x:xx,y:yy});
+     const at=spots.find(v=>v.x!==x)||spots[0];if(!at)throw Error('No visitor position '+m.id);Object.assign(visitor,at,{homeX:at.x,homeY:at.y});}
+   }
+   if(x===undefined)throw Error('No accessible workstation beside Joy in '+m.id);
    m.npcs.push({id:m.id+'_nature_nurse',x,y,homeX:x,homeY:y,dir:'down',name:'Enfermera Iris',look:'native_nurse',nativeGraphic:'OBJ_EVENT_GFX_NURSE',role:'nature',data:{key:'nature'}});
   }
   for(const n of m.npcs.filter(n=>n.role==='shop')){

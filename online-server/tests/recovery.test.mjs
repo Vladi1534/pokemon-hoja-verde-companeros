@@ -12,7 +12,7 @@ assert.equal(game.member.position.seq,11);
 // Exercise the complete defeat path, with the old checkpoint format also present.
 game.member.lastCenter={...game.member.lastCenter,seq:10,seen:1};
 game.member.party[0].hp=1;
-newBattle(game.row.state,{kind:'coop',players:[game.member.id],encounter:{kind:'wild',name:'Recovery fixture',team:[[18,100]]}},Date.now());
+newBattle(game.row.state,{kind:'coop',players:[game.member.id],encounter:{kind:'wild',name:'Recovery fixture',team:[[18,100]],sets:[{species:18,iv:31,moves:[332]}]}},Date.now());
 const battle=game.state().battle;
 const lost=game.dispatch({action:'choose',battle:battle.id,turn:battle.turn,choice:'default',requestId:crypto.randomUUID()});
 assert.equal(lost.battle.result,'defeat');

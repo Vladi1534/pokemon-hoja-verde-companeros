@@ -1,0 +1,678 @@
+{
+  "gate": "network_repaired",
+  "leaders": [
+    {
+      "trainerId": 735,
+      "name": "LORELEI",
+      "trainerPic": 112,
+      "team": [
+        [
+          87,
+          64
+        ],
+        [
+          91,
+          63
+        ],
+        [
+          221,
+          63
+        ],
+        [
+          124,
+          66
+        ],
+        [
+          131,
+          66
+        ]
+      ],
+      "sets": [
+        {
+          "species": 87,
+          "level": 64,
+          "moves": [
+            58,
+            57,
+            324,
+            104
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 91,
+          "level": 63,
+          "moves": [
+            58,
+            57,
+            48,
+            240
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 221,
+          "level": 63,
+          "moves": [
+            59,
+            89,
+            38,
+            157
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 124,
+          "level": 66,
+          "moves": [
+            58,
+            94,
+            142,
+            213
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 131,
+          "level": 66,
+          "moves": [
+            58,
+            57,
+            94,
+            87
+          ],
+          "iv": 31,
+          "heldItemId": 133
+        }
+      ]
+    },
+    {
+      "trainerId": 736,
+      "name": "BRUNO",
+      "trainerPic": 113,
+      "team": [
+        [
+          208,
+          65
+        ],
+        [
+          107,
+          65
+        ],
+        [
+          106,
+          65
+        ],
+        [
+          208,
+          66
+        ],
+        [
+          68,
+          68
+        ]
+      ],
+      "sets": [
+        {
+          "species": 208,
+          "level": 65,
+          "moves": [
+            89,
+            231,
+            242,
+            317
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 107,
+          "level": 65,
+          "moves": [
+            327,
+            183,
+            157,
+            68
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 106,
+          "level": 65,
+          "moves": [
+            25,
+            193,
+            89,
+            157
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 208,
+          "level": 66,
+          "moves": [
+            89,
+            231,
+            242,
+            225
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 68,
+          "level": 68,
+          "moves": [
+            238,
+            89,
+            280,
+            157
+          ],
+          "iv": 31,
+          "heldItemId": 140
+        }
+      ]
+    },
+    {
+      "trainerId": 737,
+      "name": "AGATHA",
+      "trainerPic": 114,
+      "team": [
+        [
+          94,
+          66
+        ],
+        [
+          169,
+          66
+        ],
+        [
+          200,
+          65
+        ],
+        [
+          24,
+          68
+        ],
+        [
+          94,
+          70
+        ]
+      ],
+      "sets": [
+        {
+          "species": 94,
+          "level": 66,
+          "moves": [
+            247,
+            94,
+            109,
+            95
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 169,
+          "level": 66,
+          "moves": [
+            188,
+            314,
+            247,
+            109
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 200,
+          "level": 65,
+          "moves": [
+            247,
+            94,
+            85,
+            213
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 24,
+          "level": 68,
+          "moves": [
+            188,
+            89,
+            202,
+            104
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 94,
+          "level": 70,
+          "moves": [
+            247,
+            94,
+            85,
+            188
+          ],
+          "iv": 31,
+          "heldItemId": 134
+        }
+      ]
+    },
+    {
+      "trainerId": 738,
+      "name": "LANCE",
+      "trainerPic": 115,
+      "team": [
+        [
+          130,
+          68
+        ],
+        [
+          149,
+          66
+        ],
+        [
+          230,
+          66
+        ],
+        [
+          142,
+          70
+        ],
+        [
+          149,
+          72
+        ]
+      ],
+      "sets": [
+        {
+          "species": 130,
+          "level": 68,
+          "moves": [
+            63,
+            349,
+            89,
+            86
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 149,
+          "level": 66,
+          "moves": [
+            63,
+            89,
+            337,
+            53
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 230,
+          "level": 66,
+          "moves": [
+            63,
+            349,
+            57,
+            58
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 142,
+          "level": 70,
+          "moves": [
+            63,
+            246,
+            332,
+            89
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 149,
+          "level": 72,
+          "moves": [
+            63,
+            200,
+            85,
+            58
+          ],
+          "iv": 31,
+          "heldItemId": 140
+        }
+      ]
+    }
+  ],
+  "rivals": {
+    "1": {
+      "trainerId": 741,
+      "name": "TEREN",
+      "trainerPic": 125,
+      "team": [
+        [
+          214,
+          72
+        ],
+        [
+          65,
+          73
+        ],
+        [
+          248,
+          72
+        ],
+        [
+          103,
+          73
+        ],
+        [
+          130,
+          73
+        ],
+        [
+          6,
+          75
+        ]
+      ],
+      "sets": [
+        {
+          "species": 214,
+          "level": 72,
+          "moves": [
+            224,
+            89,
+            68,
+            317
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 65,
+          "level": 73,
+          "moves": [
+            94,
+            247,
+            347,
+            115
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 248,
+          "level": 72,
+          "moves": [
+            242,
+            89,
+            85,
+            332
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 103,
+          "level": 73,
+          "moves": [
+            202,
+            94,
+            79,
+            113
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 130,
+          "level": 73,
+          "moves": [
+            56,
+            349,
+            89,
+            63
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 6,
+          "level": 75,
+          "moves": [
+            126,
+            337,
+            332,
+            89
+          ],
+          "iv": 31,
+          "heldItemId": 142
+        }
+      ]
+    },
+    "4": {
+      "trainerId": 739,
+      "name": "TEREN",
+      "trainerPic": 125,
+      "team": [
+        [
+          214,
+          72
+        ],
+        [
+          65,
+          73
+        ],
+        [
+          248,
+          72
+        ],
+        [
+          59,
+          73
+        ],
+        [
+          103,
+          73
+        ],
+        [
+          9,
+          75
+        ]
+      ],
+      "sets": [
+        {
+          "species": 214,
+          "level": 72,
+          "moves": [
+            224,
+            89,
+            68,
+            317
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 65,
+          "level": 73,
+          "moves": [
+            94,
+            247,
+            347,
+            115
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 248,
+          "level": 72,
+          "moves": [
+            242,
+            89,
+            85,
+            332
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 59,
+          "level": 73,
+          "moves": [
+            245,
+            315,
+            332,
+            231
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 103,
+          "level": 73,
+          "moves": [
+            202,
+            94,
+            79,
+            113
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 9,
+          "level": 75,
+          "moves": [
+            56,
+            58,
+            89,
+            240
+          ],
+          "iv": 31,
+          "heldItemId": 142
+        }
+      ]
+    },
+    "7": {
+      "trainerId": 740,
+      "name": "TEREN",
+      "trainerPic": 125,
+      "team": [
+        [
+          214,
+          72
+        ],
+        [
+          65,
+          73
+        ],
+        [
+          248,
+          72
+        ],
+        [
+          130,
+          73
+        ],
+        [
+          59,
+          73
+        ],
+        [
+          3,
+          75
+        ]
+      ],
+      "sets": [
+        {
+          "species": 214,
+          "level": 72,
+          "moves": [
+            224,
+            89,
+            68,
+            317
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 65,
+          "level": 73,
+          "moves": [
+            94,
+            247,
+            347,
+            115
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 248,
+          "level": 72,
+          "moves": [
+            242,
+            89,
+            85,
+            332
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 130,
+          "level": 73,
+          "moves": [
+            56,
+            349,
+            89,
+            63
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 59,
+          "level": 73,
+          "moves": [
+            245,
+            315,
+            332,
+            231
+          ],
+          "iv": 31,
+          "heldItemId": 0
+        },
+        {
+          "species": 3,
+          "level": 75,
+          "moves": [
+            76,
+            188,
+            89,
+            241
+          ],
+          "iv": 31,
+          "heldItemId": 142
+        }
+      ]
+    }
+  }
+}

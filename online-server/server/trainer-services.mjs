@@ -1,3 +1,4 @@
+import {machineAllows,machineMoves} from './field-moves.mjs';
 import {rods} from './encounters.mjs';
 import {items,stats,species,move,createMon,addMon,rng} from './creatures.mjs';
 import {natureNames,natureEffect} from './nature-guide.mjs';
@@ -5,7 +6,7 @@ import {NATURE_PRICE,shopStocks,shopTitles,casinoPrizes} from './service-catalog
 import tutors from './data/tutors.json' with {type:'json'};
 export {NATURE_PRICE,shopStocks,shopTitles,casinoPrizes};
 export function naturePreview(mon,nature){if(!natureNames.includes(nature))throw Error('Naturaleza desconocida.');return {nature,...natureEffect(nature),before:stats(mon),after:stats({...mon,nature}),price:NATURE_PRICE};}
-export function canTeach(mon,id,tutor=false){return !mon.eggSteps&&(tutor?(tutors[String(id)]||[]).includes(mon.species):species(mon.species).machines.includes(id))&&!mon.moves.some(m=>m.id===id);}
+export function canTeach(mon,id,tutor=false){return !mon.eggSteps&&(tutor?(tutors[String(id)]||[]).includes(mon.species):(Object.values(machineMoves).includes(id)?machineAllows(mon,id):species(mon.species).machines.includes(id)))&&!mon.moves.some(m=>m.id===id);}
 export function shopStock(n){return shopStocks[n.data?.stock]||shopStocks.standard;}
 export function canCycle(map,position){return !!map&&!map.inside&&!map.dungeon&&map.grid[position.y]?.[position.x]!==3;}
 const grant=(m,key,qty=1)=>m.bag[key]=(m.bag[key]||0)+qty;
@@ -15,6 +16,7 @@ export function serviceInteract(s,m,p,n,input={}){
  if(n.role==='casino')return {service:'casino',npc:n.id,mode:n.data.service,text:'Tus fichas quedan guardadas en el Monedero.'};
  if(n.role==='tutor')return {service:'tutor',npc:n.id,move:n.data.move,text:'Puedo enseñar Contraataque una vez, sin costo. Elige con cuidado a tu compañero.'};
  if(n.role!=='service')return undefined;
+ if(key==='flash_gift'){if(Object.keys(m.caught||{}).length<10)return 'Soy ayudante del profesor Oak. Registra diez especies capturadas y te entregaré Destello.';progress.flash=true;return 'Aquí tienes la MO05, Destello. Con la Medalla Roca un compañero puede iluminar el Túnel Roca.';}
  if(key==='rock_smash'){progress.rock_smash=true;return 'Recibiste la MO06, Golpe Roca. Con la Medalla Pantano puedes romper las rocas agrietadas. A veces se esconde un Pokémon bajo ellas.';}
  if(key==='fishing_rod'){const rod=n.data.rod,first=!progress[rod];progress[rod]=true;m.bag[rod]=1;return (first?'¡Te regalo la '+rods[rod]+'! ':'Ya tienes la '+rods[rod]+'. ')+'Mira hacia el agua y pulsa A, o usa la caña desde Objetos Clave. Cada caña atrae especies distintas.';}
  if(key==='safari_rules'){if(progress.safari_pass)return 'Tu entrada está lista. Cruza la puerta norte para comenzar el Safari.';if(!input.buyPass)return {service:'safari_pass',npc:n.id,text:'La expedición cuesta ₽500: 30 Safari Balls y 600 pasos. Puedes usar cebo o piedras. Al salir termina la visita.'};if(m.money<500)throw Error('Necesitas ₽500 para entrar en la Zona Safari.');m.money-=500;progress.safari_pass=true;progress.safari_balls=30;progress.safari_steps=600;return '¡Aquí tienes tus 30 Safari Balls! La entrada está al norte.';}
@@ -53,10 +55,10 @@ export function serviceAction(ctx,m,p,v,world){
  if(v.action==='teach_move'){
   const q=mon(),tutor=v.npc?find(['tutor']):null,id=tutor?tutor.data.move:items[v.item]?.teach;
   if(!id||!canTeach(q,id,!!tutor))throw Error('Ese Pokémon no puede aprender el movimiento o ya lo conoce.');
-  if(tutor&&m.rewards[tutor.id])throw Error('Este tutor ya enseñó su movimiento.');if(!tutor&&!m.bag[v.item])throw Error('No tienes esa MT.');
+  if(tutor&&m.rewards[tutor.id])throw Error('Este tutor ya enseñó su movimiento.');if(!tutor&&!m.bag[v.item])throw Error('No tienes esa máquina.');
   if(q.moves.length===4&&(!Number.isInteger(v.slot)||v.slot<0||v.slot>3))throw Error('Elige qué movimiento olvidar.');
   if(q.moves.length<4)q.moves.push({id,pp:move(id).pp});else q.moves[v.slot]={id,pp:move(id).pp};
-  if(tutor)m.rewards[tutor.id]=true;else m.bag[v.item]--;return (q.nickname||species(q.species).name)+' aprendió '+move(id).name+'.';
+  if(tutor)m.rewards[tutor.id]=true;else if(!items[v.item].reusable)m.bag[v.item]--;return (q.nickname||species(q.species).name)+' aprendió '+move(id).name+'.';
  }
  if(v.action==='equip_item'){
   const q=mon();if(v.item&&(!items[v.item]?.held||!m.bag[v.item]))throw Error('No puedes equipar ese objeto.');

@@ -1,12 +1,12 @@
+import {collectFieldItem,pickupInReach} from './field-pickups.mjs';
+import {fieldReason,fieldMoveIds} from './field-moves.mjs';
 import {world,gate} from './campaign.mjs';
 import {items} from './creatures.mjs';
 export function explore(state,member,position,id){
  const map=world.maps[position.map],obstacle=map?.blockers?.find(b=>b.id===id),item=map?.items.find(i=>i.id===id),target=obstacle||item;
- if(!target||Math.abs(position.x-target.x)+Math.abs(position.y-target.y)!==1)throw Error('Acércate al objeto y examínalo desde una casilla vecina.');
- if(obstacle){if(state.progress[target.id]||state.sharedGates?.[target.id])return 'El sendero ya está despejado.';const reason=gate(state,target.gate);if(reason)throw Error(reason);state.progress[target.id]=true;if(state.sharedGates)state.sharedGates[target.id]=true;return target.gate==='strength_use'?'Usaste Fuerza. El paso queda despejado.':'Usaste Corte. El sendero queda abierto.';}
- if(member.rewards[target.id])return 'Ya recogiste este objeto.';
- if(!items[target.key])throw Error('Objeto no disponible.');member.bag[target.key]=(member.bag[target.key]||0)+target.qty;member.rewards[target.id]=true;
- return `${item.hidden?'¡Encontraste un objeto oculto! ':''}${target.qty} × ${items[target.key].name}. Lo guardaste en tu mochila.`;
+ if(!target||!pickupInReach(position,target))throw Error('Acércate al objeto y examínalo desde una casilla vecina.');
+ if(obstacle){if(state.progress[target.id]||state.sharedGates?.[target.id])return 'El sendero ya está despejado.';const reason=gate(state,target.gate);if(reason)throw Error(reason);const k=({cut_use:'cut',strength_use:'strength'})[target.gate];if(k){const why=fieldReason(state.progress,fieldMoveIds(member),k);if(why)throw Error(why);}state.progress[target.id]=true;if(state.sharedGates)state.sharedGates[target.id]=true;return target.gate==='strength_use'?'Usaste Fuerza. El paso queda despejado.':'Usaste Corte. El sendero queda abierto.';}
+ return collectFieldItem(state,member,target,items);
 }
 export function migrateTownPositions(state){
  const previous=state.worldRevision||0;if(previous>=7)return false;

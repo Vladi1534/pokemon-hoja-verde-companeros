@@ -33,12 +33,12 @@ test('every native Pokémon Center has a reachable nature nurse beside Joy',()=>
  const centers=Object.values(world.maps).filter(m=>!m.aliasOf&&/PokemonCenter_1F$/.test(m.native?.name));assert.equal(centers.length,19);
  for(const map of centers){const joy=map.npcs.find(n=>n.role==='heal'),n=map.npcs.find(n=>n.role==='nature');assert(n,map.id);assert(Math.abs(n.x-joy.x)+Math.abs(n.y-joy.y)<=2);const state={progress:{}},seen=new Set(),q=[map.arrival];while(q.length){const p=q.shift(),key=p.x+','+p.y;if(seen.has(key))continue;seen.add(key);for(const [dx,dy]of [[0,1],[0,-1],[1,0],[-1,0]]){const x=p.x+dx,y=p.y+dy;if(walkable(map.id,x,y,state)&&!seen.has(x+','+y))q.push({x,y});}}assert([...seen].some(k=>{const [x,y]=k.split(',').map(Number);return Math.abs(x-n.x)+Math.abs(y-n.y)<=3;}),map.id+' nurse unreachable');}
 });
-test('all 79 service points can be reached and interacted with from their native entrances',()=>{
+test('all 80 service points can be reached and interacted with from their native entrances',()=>{
  let total=0;for(const m of Object.values(world.maps).filter(m=>!m.aliasOf&&m.native)){
   const ns=m.npcs.filter(n=>['nature','service','tutor','casino','shop'].includes(n.role));if(!ns.length)continue;
   const seen=new Set(),q=[m.arrival];while(q.length){const p=q.shift(),k=p.x+','+p.y;if(seen.has(k))continue;seen.add(k);for(const [dx,dy]of [[0,1],[0,-1],[1,0],[-1,0]]){const x=p.x+dx,y=p.y+dy;if(!seen.has(x+','+y)&&walkable(m.id,x,y,{progress:{}}))q.push({x,y});}}
   for(const n of ns){total++;const ok=[[0,1],[0,-1],[1,0],[-1,0]].some(([dx,dy])=>seen.has((n.x+dx)+','+(n.y+dy))||(m.native.behavior[n.y+dy]?.[n.x+dx]===128||m.grid[n.y+dy]?.[n.x+dx]===7)&&seen.has((n.x+2*dx)+','+(n.y+2*dy)))||(n.staticObject&&seen.has(n.x+','+n.y));assert(ok,n.id);}
- }assert.equal(total,79);
+ }assert.equal(total,80);
 });
 test('all 25 nature previews match actual stats; changing costs money, preserves the mon, and survives both save paths',()=>{
  const g=game(),n=visit(g,'viridian_center','nature'),m=g.member.party[0],before=structuredClone(m);m.nature='Hardy';m.hp=2;m.status='psn';

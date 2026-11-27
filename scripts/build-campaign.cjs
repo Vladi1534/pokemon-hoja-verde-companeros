@@ -69,6 +69,10 @@ require('./landmark-collision.cjs')(world);
 require('./native-leafgreen-world.cjs')(world);
 require('./mewtwo-world.cjs')(world);
 require('./services-world.cjs')(world);
+require('./install-ferry-stops.cjs')(world);
+require('./legendary-world.cjs')(world);
+require('./postleague-world.cjs')(world);
+require('./ground-pickups.cjs')(world);
 
 // The online renderer only uses our static geometry; all interactions are server owned.
 fs.writeFileSync(path.join(root,'coop-world.js'),'const COOP_WORLD='+JSON.stringify(world)+';\n');

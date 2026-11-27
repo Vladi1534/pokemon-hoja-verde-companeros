@@ -1,3 +1,8 @@
+import {conveyorStep} from './conveyors.mjs';
+import {icefallStep} from './icefall.mjs';
+import {seafoamStep,seafoamTransition} from './seafoam.mjs';
+import {fieldReason,fieldMoveIds} from './field-moves.mjs';
+import {paceStep} from './encounter-pace.mjs';
 import {habitatAt,safariArea} from './encounters.mjs';
 import {world,gate,done,challengeBlock} from './campaign.mjs';
 import {nativeCell} from './native-state.mjs';
@@ -19,14 +24,23 @@ export function nativeStep(p,dir,state={progress:{}}){
  const ledge=m.native.behavior[y]?.[x];
  if(!warp&&ledge>=0x38&&ledge<=0x3f){const required={56:'right',57:'left',58:'up',59:'down',60:'up',61:'up',62:'down',63:'down'}[ledge];if(dir!==required)return moving;x+=dx;y+=dy;warp=[...m.doors,...m.portals].find(w=>w.x===x&&w.y===y&&(!w.dir||w.dir===dir));}
  const rock=m.smashRocks?.find(r=>r.x===x&&r.y===y&&!state.progress[r.id]);if(rock)return {...moving,notice:'Una roca agrietada corta el paso. Examínala con A.'};
- if(m.stonePuzzle&&!state.progress.tanoby_unlocked){const stones=puzzleStones(m,state.progress),i=stones.findIndex(([a,b])=>a===x&&b===y);if(i>=0){const tx=x+dx,ty=y+dy,t=m.grid[ty]?.[tx];if(!done(state,'strength_use')||t===undefined||[2,3,7,8,10].includes(t)||stones.some(([a,b])=>a===tx&&b===ty))return moving;
+ if(m.stonePuzzle&&!state.progress.tanoby_unlocked){const stones=puzzleStones(m,state.progress),i=stones.findIndex(([a,b])=>a===x&&b===y);if(i>=0){const tx=x+dx,ty=y+dy,t=m.grid[ty]?.[tx];if(!done(state,'strength_use')||state.fieldMoves&&fieldReason(state.progress,state.fieldMoves,'strength')||t===undefined||[2,3,7,8,10].includes(t)||stones.some(([a,b])=>a===tx&&b===ty))return moving;
    return {...moving,x,y,fx:p.x,fy:p.y,fdir:dir,pushStone:{i,tx,ty}};}}
+ const sea=seafoamStep(m,moving,x,y,dx,dy,state,done(state,'strength_use')&&(!state.fieldMoves||!fieldReason(state.progress,state.fieldMoves,'strength')));if(sea)return sea;
  const t=nativeCell(m,x,y,state).grid;
+ if(state.fieldMoves&&t===3&&nativeCell(m,p.x,p.y,state).grid!==3&&done(state,'surf')){const why=fieldReason(state.progress,state.fieldMoves,'surf_lesson');if(why)return {...moving,notice:why};}
+ if(ledge===0x13&&m.native.behavior[p.y]?.[p.x]!==0x13){
+  if(dx||nativeCell(m,p.x,p.y,state).grid!==3||t!==3)return moving;
+  if(dir==='up'){const why=state.fieldMoves?fieldReason(state.progress,state.fieldMoves,'waterfall'):(!state.progress.waterfall||!state.progress.badge7?'Necesitas Cascada y la Medalla Volcán.':'');if(why)return {...moving,notice:why};}
+  let end=y;while(m.native.behavior[end]?.[x]===0x13&&nativeCell(m,x,end,state).grid===3)end+=dy;
+  if(nativeCell(m,x,end,state).grid!==3||end===y)return moving;
+  return {...moving,x,y:end,fx:p.x,fy:p.y,fdir:dir};
+ }
  if(t===undefined||[2,7,10].includes(t)||t===3&&!done(state,'surf'))return t===3?{...moving,notice:gate(state,'surf')}:moving;
  if(m.blockers.some(b=>b.x===x&&b.y===y&&!state.progress[b.id]&&!state.sharedGates?.[b.id]))return moving;
  if(m.npcs.some(n=>!n.staticObject&&n.x===x&&n.y===y&&!(n.hideWhen&&done(state,n.hideWhen))))return moving;
  if(warp)return arrive(warp);
- return {...moving,x,y,fx:p.x,fy:p.y,fdir:dir};
+ return conveyorStep(world,nativeStep,nativeCell,m,p,icefallStep(world,nativeStep,m,p,{...moving,x,y,fx:p.x,fy:p.y,fdir:dir},dir,state),dir,state);
 }
 export function advance(position,steps,state){let p={...position};delete p.notice;for(const dir of steps){if(!dirs[dir])(()=>{throw Error('Dirección inválida.');})();if(world.maps[p.map]?.native){p=nativeStep(p,dir,state);continue;}p.dir=dir;const [dx,dy]=dirs[dir],x=p.x+dx,y=p.y+dy;if(!walkable(p.map,x,y,state))continue;const m=world.maps[p.map];const portal=m.portals.find(q=>x>=q.x&&x<q.x+q.w&&y>=q.y&&y<q.y+q.h),door=m.doors.find(d=>d.x===x&&d.y===y);let reason=state&&portal?gate(state,portal.gate):'';if(state&&door){if(door.to==='ssanne'&&!done(state,'bill'))reason='Necesitas el ticket del S. S. Anne que entrega Bill.';if(door.to==='silph_1'&&!done(state,'flute'))reason='Los Rocket bloquean Silph. Rescata primero a Fuji en la Torre Pokémon.';if(door.to==='cinnabar_gym'&&!done(state,'secret_key'))reason=gate(state,'secret_key');}
  if(reason){p.notice=reason;continue;}p={...p,x,y,fx:p.x,fy:p.y,fdir:dir};if(portal||door){const dest=portal?{map:portal.to,x:portal.tx??21,y:portal.ty??3}:{map:door.to,x:door.tx??10,y:door.ty??15};p={...p,...dest,dir:door?'up':dir,fx:dest.x,fy:dest.y+1,fdir:door?'up':dir};}}return p;}
@@ -56,19 +70,22 @@ export function encounterRoll(id,step,p){
  return (h>>>0)/4294967296;
 }
 export function previewNavigation(nav,dir,now){
- const p=advance(nav.position,[dir],{progress:nav.progress,league:nav.league}),moved=p.map!==nav.position.map||p.x!==nav.position.x||p.y!==nav.position.y;
- const next={...nav,position:p,event:null,moved};
+ const p=advance(nav.position,[dir],{progress:nav.progress,league:nav.league,fieldMoves:nav.fieldMoves}),moved=p.map!==nav.position.map||p.x!==nav.position.x||p.y!==nav.position.y;
+ const next={...nav,position:p,event:null,moved,path:p.forcedPath||null};delete p.forcedPath;
+ if(p.icefallChanges){next.progress={...nav.progress,...p.icefallChanges};delete p.icefallChanges;}
+ if(p.seafoamChanges){next.progress={...nav.progress,...p.seafoamChanges};delete p.seafoamChanges;}
+ if(moved&&nav.position.map!==p.map&&world.maps[nav.position.map].seafoam){next.progress={...next.progress};seafoamTransition(nav.position,world.maps[nav.position.map],p,next.progress);}
  if(p.pushStone){const {i,tx,ty}=p.pushStone;delete p.pushStone;next.progress={...nav.progress,['tanoby_stone_'+i]:ty*256+tx};const m=world.maps[p.map],stones=puzzleStones(m,next.progress);if(m.stonePuzzle.targets.every(([x,y])=>stones.some(([a,b])=>a===x&&b===y))){next.progress.tanoby_unlocked=true;p.notice='¡Las siete piedras encajan! Un eco despierta en las Cámaras Tanoby.';}}
  if(moved&&p.map!==nav.position.map&&safariArea(world.maps[p.map])&&!safariArea(world.maps[nav.position.map])&&!nav.progress.safari_pass){return {...next,position:{...nav.position,dir,notice:'Antes de entrar, habla con la guía junto a la puerta: ₽500, 30 Safari Balls y 600 pasos.'},moved:false};}
  if(!moved)return next;
  next.steps++;next.repel=Math.max(0,nav.repel-1);next.grace=Math.max(0,(nav.grace||0)-1);
- if(p.map!==nav.position.map){next.grace=2;next.event={kind:'portal',map:p.map};return next;}
+ if(p.map!==nav.position.map){next.grace=2;next.wildGrace=Math.max(next.wildGrace||0,3);next.wildDistance=0;next.event={kind:'portal',map:p.map};return next;}
  const trainer=visibleTrainer(next,now);
  if(trainer){next.event={kind:'trainer',npc:trainer};return next;}
  const map=world.maps[p.map];
  const method=habitatAt(map,p),baseRate=map.encounters?.rates?.[method]??10;
- if(method&&(!map.encounterGate||nav.progress[map.encounterGate])&&next.enabled&&next.healthy&&!next.grace&&!next.repel&&encounterRoll(next.id,next.steps,p)<baseRate/100*(nav.cycling?.8:1))next.event={kind:'wild',method};
+ if(method&&(!map.encounterGate||nav.progress[map.encounterGate])&&paceStep(next,nav,method,baseRate,encounterRoll(next.id,next.steps,p)))next.event={kind:'wild',method};
  return next;
 }
-export function navigationState(ctx,m,enabled=true){return {version:1,cycling:!!m.cycling,id:m.id,league:ctx.league||0,position:{...m.position},steps:m.steps||0,repel:m.repel||0,grace:m.travelGrace||0,progress:{...ctx.progress,...ctx.sharedGates},enabled,healthy:m.party.some(p=>!p.eggSteps&&p.hp>0)};}
+export function navigationState(ctx,m,enabled=true){return {version:1,cycling:!!m.cycling,id:m.id,fieldMoves:fieldMoveIds(m),league:ctx.league||0,position:{...m.position},steps:m.steps||0,repel:m.repel||0,grace:m.travelGrace||0,wildGrace:m.wildGrace??0,wildDistance:m.wildDistance||0,progress:{...ctx.progress,...ctx.sharedGates},enabled,healthy:m.party.some(p=>!p.eggSteps&&p.hp>0)};}
 export function movementClock(now,sent){return Number.isFinite(sent)?Math.max(now-3000,Math.min(now,sent)):now;}

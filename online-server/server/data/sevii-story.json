@@ -1,0 +1,598 @@
+{
+  "bikers": [
+    {
+      "trainerId": 527,
+      "name": "QUIQUE",
+      "trainerPic": 91,
+      "team": [
+        [
+          109,
+          37
+        ],
+        [
+          88,
+          37
+        ]
+      ],
+      "sets": [
+        {
+          "species": 109,
+          "level": 37,
+          "moves": [
+            114,
+            108,
+            124,
+            33
+          ],
+          "iv": 0,
+          "heldItemId": 0
+        },
+        {
+          "species": 88,
+          "level": 37,
+          "moves": [
+            151,
+            103,
+            107,
+            124
+          ],
+          "iv": 0,
+          "heldItemId": 0
+        }
+      ]
+    },
+    {
+      "trainerId": 528,
+      "name": "QUIQUE",
+      "trainerPic": 91,
+      "team": [
+        [
+          109,
+          38
+        ]
+      ],
+      "sets": [
+        {
+          "species": 109,
+          "level": 38,
+          "moves": [
+            114,
+            108,
+            124,
+            33
+          ],
+          "iv": 0,
+          "heldItemId": 0
+        }
+      ]
+    },
+    {
+      "trainerId": 529,
+      "name": "QUIQUE",
+      "trainerPic": 91,
+      "team": [
+        [
+          88,
+          38
+        ]
+      ],
+      "sets": [
+        {
+          "species": 88,
+          "level": 38,
+          "moves": "default-level-up",
+          "iv": 0,
+          "heldItemId": 0
+        }
+      ]
+    },
+    {
+      "trainerId": 742,
+      "name": "GUILLE",
+      "trainerPic": 96,
+      "team": [
+        [
+          110,
+          39
+        ],
+        [
+          89,
+          39
+        ]
+      ],
+      "sets": [
+        {
+          "species": 110,
+          "level": 39,
+          "moves": "default-level-up",
+          "iv": 6,
+          "heldItemId": 0
+        },
+        {
+          "species": 89,
+          "level": 39,
+          "moves": "default-level-up",
+          "iv": 6,
+          "heldItemId": 0
+        }
+      ]
+    }
+  ],
+  "icefall": {
+    "trainerId": 539,
+    "name": "SOLDADO",
+    "trainerPic": 109,
+    "team": [
+      [
+        41,
+        38
+      ],
+      [
+        41,
+        38
+      ],
+      [
+        42,
+        38
+      ]
+    ],
+    "sets": [
+      {
+        "species": 41,
+        "level": 38,
+        "moves": "default-level-up",
+        "iv": 0,
+        "heldItemId": 0
+      },
+      {
+        "species": 41,
+        "level": 38,
+        "moves": "default-level-up",
+        "iv": 0,
+        "heldItemId": 0
+      },
+      {
+        "species": 42,
+        "level": 38,
+        "moves": "default-level-up",
+        "iv": 0,
+        "heldItemId": 0
+      }
+    ]
+  },
+  "ember": [
+    {
+      "trainerId": 537,
+      "name": "SOLDADO",
+      "trainerPic": 109,
+      "team": [
+        [
+          104,
+          37
+        ],
+        [
+          105,
+          37
+        ]
+      ],
+      "sets": [
+        {
+          "species": 104,
+          "level": 37,
+          "moves": "default-level-up",
+          "iv": 0,
+          "heldItemId": 0
+        },
+        {
+          "species": 105,
+          "level": 37,
+          "moves": "default-level-up",
+          "iv": 0,
+          "heldItemId": 0
+        }
+      ]
+    },
+    {
+      "trainerId": 538,
+      "name": "SOLDADO",
+      "trainerPic": 109,
+      "team": [
+        [
+          19,
+          35
+        ],
+        [
+          20,
+          35
+        ],
+        [
+          27,
+          35
+        ],
+        [
+          28,
+          35
+        ]
+      ],
+      "sets": [
+        {
+          "species": 19,
+          "level": 35,
+          "moves": "default-level-up",
+          "iv": 0,
+          "heldItemId": 0
+        },
+        {
+          "species": 20,
+          "level": 35,
+          "moves": "default-level-up",
+          "iv": 0,
+          "heldItemId": 0
+        },
+        {
+          "species": 27,
+          "level": 35,
+          "moves": "default-level-up",
+          "iv": 0,
+          "heldItemId": 0
+        },
+        {
+          "species": 28,
+          "level": 35,
+          "moves": "default-level-up",
+          "iv": 0,
+          "heldItemId": 0
+        }
+      ]
+    }
+  ],
+  "warehouse": [
+    {
+      "trainerId": 516,
+      "name": "SOLDADO",
+      "trainerPic": 137,
+      "team": [
+        [
+          228,
+          49
+        ],
+        [
+          228,
+          49
+        ]
+      ],
+      "sets": [
+        {
+          "species": 228,
+          "level": 49,
+          "moves": "default-level-up",
+          "iv": 0,
+          "heldItemId": 0
+        },
+        {
+          "species": 228,
+          "level": 49,
+          "moves": "default-level-up",
+          "iv": 0,
+          "heldItemId": 0
+        }
+      ]
+    },
+    {
+      "trainerId": 541,
+      "name": "SOLDADO",
+      "trainerPic": 109,
+      "team": [
+        [
+          66,
+          48
+        ],
+        [
+          66,
+          48
+        ],
+        [
+          67,
+          48
+        ]
+      ],
+      "sets": [
+        {
+          "species": 66,
+          "level": 48,
+          "moves": "default-level-up",
+          "iv": 0,
+          "heldItemId": 0
+        },
+        {
+          "species": 66,
+          "level": 48,
+          "moves": "default-level-up",
+          "iv": 0,
+          "heldItemId": 0
+        },
+        {
+          "species": 67,
+          "level": 48,
+          "moves": "default-level-up",
+          "iv": 0,
+          "heldItemId": 0
+        }
+      ]
+    },
+    {
+      "trainerId": 542,
+      "name": "SOLDADO",
+      "trainerPic": 109,
+      "team": [
+        [
+          97,
+          49
+        ],
+        [
+          97,
+          49
+        ]
+      ],
+      "sets": [
+        {
+          "species": 97,
+          "level": 49,
+          "moves": "default-level-up",
+          "iv": 0,
+          "heldItemId": 0
+        },
+        {
+          "species": 97,
+          "level": 49,
+          "moves": "default-level-up",
+          "iv": 0,
+          "heldItemId": 0
+        }
+      ]
+    },
+    {
+      "trainerId": 543,
+      "name": "ADMIN",
+      "trainerPic": 137,
+      "team": [
+        [
+          89,
+          52
+        ],
+        [
+          24,
+          53
+        ],
+        [
+          45,
+          54
+        ]
+      ],
+      "sets": [
+        {
+          "species": 89,
+          "level": 52,
+          "moves": [
+            188,
+            103,
+            107,
+            317
+          ],
+          "iv": 18,
+          "heldItemId": 0
+        },
+        {
+          "species": 24,
+          "level": 53,
+          "moves": [
+            188,
+            44,
+            89,
+            231
+          ],
+          "iv": 18,
+          "heldItemId": 0
+        },
+        {
+          "species": 45,
+          "level": 54,
+          "moves": [
+            188,
+            202,
+            79,
+            78
+          ],
+          "iv": 18,
+          "heldItemId": 0
+        }
+      ]
+    },
+    {
+      "trainerId": 544,
+      "name": "ADMIN",
+      "trainerPic": 109,
+      "team": [
+        [
+          42,
+          53
+        ],
+        [
+          110,
+          54
+        ],
+        [
+          229,
+          55
+        ]
+      ],
+      "sets": [
+        {
+          "species": 42,
+          "level": 53,
+          "moves": [
+            109,
+            188,
+            314,
+            247
+          ],
+          "iv": 24,
+          "heldItemId": 0
+        },
+        {
+          "species": 110,
+          "level": 54,
+          "moves": [
+            188,
+            85,
+            153,
+            247
+          ],
+          "iv": 24,
+          "heldItemId": 0
+        },
+        {
+          "species": 229,
+          "level": 55,
+          "moves": [
+            53,
+            242,
+            231,
+            247
+          ],
+          "iv": 24,
+          "heldItemId": 0
+        }
+      ]
+    },
+    {
+      "trainerId": 545,
+      "name": "GIL",
+      "trainerPic": 107,
+      "team": [
+        [
+          100,
+          46
+        ],
+        [
+          101,
+          46
+        ],
+        [
+          81,
+          46
+        ],
+        [
+          82,
+          46
+        ],
+        [
+          137,
+          46
+        ]
+      ],
+      "sets": [
+        {
+          "species": 100,
+          "level": 46,
+          "moves": [
+            129,
+            103,
+            209,
+            49
+          ],
+          "iv": 0,
+          "heldItemId": 0
+        },
+        {
+          "species": 101,
+          "level": 46,
+          "moves": [
+            209,
+            49,
+            103,
+            268
+          ],
+          "iv": 0,
+          "heldItemId": 0
+        },
+        {
+          "species": 81,
+          "level": 46,
+          "moves": [
+            103,
+            129,
+            209,
+            86
+          ],
+          "iv": 0,
+          "heldItemId": 0
+        },
+        {
+          "species": 82,
+          "level": 46,
+          "moves": [
+            161,
+            209,
+            86,
+            49
+          ],
+          "iv": 0,
+          "heldItemId": 0
+        },
+        {
+          "species": 137,
+          "level": 46,
+          "moves": [
+            161,
+            160,
+            105,
+            60
+          ],
+          "iv": 0,
+          "heldItemId": 0
+        }
+      ]
+    }
+  ],
+  "hypno": {
+    "species": 97,
+    "level": 30,
+    "kind": "wild",
+    "flag": "lostelle_rescued",
+    "map": "frlg_01_109",
+    "x": 4,
+    "y": 8
+  },
+  "lostelle": {
+    "name": "Perdida",
+    "map": "frlg_01_109",
+    "x": 4,
+    "y": 8,
+    "look": "native_little_girl"
+  },
+  "father": {
+    "map": "frlg_33_00",
+    "nativeIndex": 0,
+    "x": 5,
+    "y": 5
+  },
+  "bill": {
+    "map": "oneisland_center",
+    "nativeIndex": 1,
+    "x": 14,
+    "y": 6
+  },
+  "lorelei": {
+    "map": "frlg_01_113",
+    "nativeIndex": 2,
+    "x": 12,
+    "y": 16
+  },
+  "rocketIcefall": {
+    "map": "frlg_01_113",
+    "nativeIndex": 3,
+    "x": 10,
+    "y": 15
+  }
+}

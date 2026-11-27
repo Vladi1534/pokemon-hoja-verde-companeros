@@ -5,7 +5,7 @@ const previews=require('../assets/heartgold-models/previews/manifest.json'),open
 const c={};vm.runInNewContext(['data.js','people-data.js','character-data.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+'\nthis.people=ASSETS.people;',c);
 let npcs=0,doors=0;
 for(const m of Object.values(world.maps).filter(m=>!m.aliasOf)){
- for(const n of m.npcs){if(n.staticObject||n.look==='meowth'||n.look.startsWith('pokemon_'))continue;npcs++;
+ for(const n of m.npcs){if(n.staticObject||n.groundModel||n.look==='meowth'||n.look.startsWith('pokemon_'))continue;npcs++;
   assert(c.people[n.look],m.id+': missing sprite '+n.id+' '+n.look);
   assert(!['red','leaf','bug'].includes(n.look),n.id+': player fallback');
   if(n.look.startsWith('native_'))assert.equal(catalogue.graphics[n.nativeGraphic]?.key,n.look,n.id+': wrong native identity');

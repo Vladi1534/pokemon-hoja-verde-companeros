@@ -24,3 +24,5 @@ for(const [i,map]of rooms.entries()){
 }
 assert.equal(g.member.progress.champion,true);assert.equal(g.member.progress.league_clears,1);assert.equal(new LocalGame(g.portable()).member.progress.champion,true);
 console.log('PASS Liga: five registered rooms, '+foes+' opponents, '+turns+' decisions, save/reload against Agatha and permanent champion');
+
+const hall=g.dispatch({action:'hall_enter'});assert(hall.trainer.hall.inHall);assert.equal(hall.trainer.hall.record.team.length,3);g.dispatch({action:'hall_return'});assert.equal(g.member.position.map,'pallet');assert.equal(g.member.progress.hall_completed,1);assert.equal(g.state().journal.current[0],'sevii_delivery');console.log('PASS completed League proceeds through Oak ceremony to Pallet and Sevii chapter');

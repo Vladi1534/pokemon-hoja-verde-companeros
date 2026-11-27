@@ -15,7 +15,7 @@ vm.runInContext(fs.readFileSync('responsive-movement.js','utf8')+'\nthis.motion=
 const {game,initial}=vm.runInContext(`(()=>{
  const profile=PersonalEngine.newPersonal('Delayed client',1);
  const map=COOP_WORLD.maps.route4;let pos;for(let y=1;y<map.h-1&&!pos;y++)for(let x=1;x<map.w-2;x++)if(map.native.encounter[y][x+1]&&![2,3,7,10,8].includes(map.grid[y][x])&&![2,3,7,10,8].includes(map.grid[y][x+1])&&!map.npcs.some(n=>Math.abs(n.x-x)+Math.abs(n.y-y)<6)){pos={map:'route4',x,y,dir:'right'};break;}profile.trainer.position=pos;
- const game=new PersonalEngine.LocalGame(profile);
+ const game=new PersonalEngine.LocalGame(profile);game.member.wildGrace=0;game.member.travelGrace=0;game.member.wildDistance=16;
  for(let steps=0;steps<1000;steps++){game.member.steps=steps;const d=game.state();if(PersonalEngine.previewNavigation(d.navigation,'right',d.serverTime).event?.kind==='wild')break;}
  return {game,initial:game.state()};
 })()`,context);

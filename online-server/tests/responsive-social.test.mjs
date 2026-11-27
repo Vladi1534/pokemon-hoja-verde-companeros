@@ -13,6 +13,7 @@ const now=Date.now(),profile=newPersonal('Navigation QA',1),m=profile.trainer;
 const state={schema:2,worldRevision:7,personal:true,sharedGates:{},members:[m],progress:{},actions:[]};
 const grass=world.maps.route4;let initial;for(let y=1;y<grass.h-1&&!initial;y++)for(let x=1;x<grass.w-2;x++)if(grass.native.encounter[y][x+1]&&![2,3,7,10,8].includes(grass.grid[y][x])&&![2,3,7,10,8].includes(grass.grid[y][x+1])&&!grass.npcs.some(n=>Math.abs(n.x-x)+Math.abs(n.y-y)<6)){initial={map:'route4',x,y,seq:0,seen:now-3000};break;}m.position={...m.position,...initial};
 await test('predicted wild encounter stops authoritative movement on exactly the same grass tile',()=>{
+ m.wildGrace=0;m.travelGrace=0;m.wildDistance=16;
  let nav;for(let steps=0;steps<1000;steps++){m.steps=steps;nav=previewNavigation(navigationState({progress:{}},m),'right',now);if(nav.event?.kind==='wild')break;}
  assert.equal(nav.event.kind,'wild');pureAction(state,m,{action:'sync',seq:1,steps:['right','right','right'],times:[now,now,now]},now+1400);
  assert.equal(m.position.x,initial.x+1);assert.equal(m.steps,nav.steps);assert(Object.values(state.battles).some(b=>!b.ended));

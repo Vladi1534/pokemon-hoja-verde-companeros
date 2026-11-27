@@ -3,7 +3,7 @@
  const oldMon=Coop.mon,oldUse=HGInterface.use,oldLog=Coop.logText;
  const labels={hp:'PS',atk:'Ataque',def:'Defensa',spa:'At. especial',spd:'Def. especial',spe:'Velocidad'};
  Coop.logText=function(line){const p=line.split('|');return p[1]==='exp'?`${p[4]} ganó ${p[5]} puntos de experiencia.`:oldLog.call(this,line);};
- HGInterface.entries=function(){return Object.entries(Coop.state.trainer.bag).filter(([,n])=>n>0).map(([key,qty])=>{const item=Coop.state.catalog[key]||{};return {...item,key,qty,name:item.name||key,pocket:item.pocket||Immersion.pocket(item),passive:item.keyItem&&!['expShare','map','flute'].includes(key)};});};
+ HGInterface.entries=function(){return Object.entries(Coop.state.trainer.bag).filter(([,n])=>n>0).map(([key,qty])=>{const item=Coop.state.catalog[key]||{};return {...item,key,qty,name:item.name||key,pocket:item.pocket||Immersion.pocket(item),passive:item.keyItem&&!item.teach&&!['expShare','map','flute'].includes(key)};});};
  HGInterface.use=async function(item,battle){
   if(item?.key==='expShare')return this.expShare();
   if(item?.key==='flute'){

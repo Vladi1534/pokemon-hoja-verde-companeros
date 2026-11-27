@@ -40,7 +40,7 @@ try{
  await fixture(s=>Object.assign(s.members[0].position,{map:'viridian_center',x:7,y:4,seq:20,seen:Date.now()-5000}));
  await command('quest',{npc:'viridian_center_nurse'});
  await command('sync',{seq:21,steps:['down']});
- await fixture(s=>{const m=s.members[0];m.lastCenter={...m.lastCenter,seq:20,seen:1};m.party[0].hp=1;newBattle(s,{kind:'coop',players:[m.id],encounter:{kind:'wild',name:'Recovery fixture',team:[[18,100]]}},Date.now());});
+ await fixture(s=>{const m=s.members[0];m.lastCenter={...m.lastCenter,seq:20,seen:1};m.party[0].hp=1;newBattle(s,{kind:'coop',players:[m.id],encounter:{kind:'wild',name:'Recovery fixture',team:[[18,100]],sets:[{species:18,iv:31,moves:[332]}]}},Date.now());});
  const active=await command('sync');
  const defeated=await command('choose',{battle:active.battle.id,turn:1,choice:'default'});
  assert.equal(defeated.battle.result,'defeat');assert.equal(defeated.members.find(m=>m.id===hosted.me).position.seq,21);
@@ -64,4 +64,17 @@ try{
  assert.equal(v.battle.turn,3);assert.equal(v.trainer.party[3].uid,clone.uid);assert.equal(v.trainer.party[3].nickname,'Sombra');assert.equal(v.trainer.box.find(p=>p.uid===old).hp,0);assert.equal(v.battle.you.team.find(p=>p.active).uid,cloneActiveUid);
  const checkpoint=await cloneCommand('checkpoint');assert.deepEqual(checkpoint.portable.trainer.party[3].clone,clone.clone);
  console.log('PASS production Worker cloning: capture, distinct receipt request, fainted bench replacement, nickname, provenance and checkpoint');
+// An existing champion checkpoint must recover through the deployed HTTP entry point.
+ const hallKey='c'.repeat(36),champ=newPersonal('Campeona HTTP',4),cm=champ.trainer;
+ champ.worldRevision=7;cm.progress={champion:true,league_clears:1,fly:true,badge3:true,fly_visit_cerulean:true};
+ cm.position={map:'frlg_01_80',x:5,y:7,dir:'up'};cm.party=[createMon(6,50,cm.id,{moves:[{id:33,pp:35}]})];cm.party[0].hp=1;
+ const admitted=await call({action:'host',key:hallKey,requestId:crypto.randomUUID(),portable:champ},hallKey);
+ assert(admitted.trainer.hall.inHall&&admitted.trainer.hall.pending);
+ const hallCmd=(action,args={})=>call({action,room:admitted.room,requestId:crypto.randomUUID(),...args},hallKey);
+ let home=await hallCmd('hall_return',{requestId:'return-home-once'});home=await hallCmd('hall_return',{requestId:'return-home-once'});
+ assert.equal(home.members.find(p=>p.id===admitted.me).position.map,'pallet');assert.equal(home.trainer.hall.records.length,1);assert(home.trainer.party[0].hp>1);assert.equal(home.trainer.party[0].uid,cm.party[0].uid);
+ await hallCmd('teach_move',{item:'fly',mon:cm.party[0].uid});
+ const flown=await hallCmd('fly',{destination:'cerulean'});assert.equal(flown.members.find(p=>p.id===admitted.me).position.map,'cerulean');assert.equal(flown.trainer.bag.fly,1);
+ const travelSave=(await hallCmd('depart')).portable;assert.equal(travelSave.trainer.hallOfFame.length,1);assert(travelSave.trainer.party[0].moves.some(m=>m.id===19));assert.equal(travelSave.trainer.position.map,'cerulean');
+ console.log('PASS production Worker 3.4: trapped Hall checkpoint, idempotent return, same team, reusable HM teaching, flight and saved departure');
 }finally{await mf.dispose()}

@@ -1,6 +1,14 @@
 /* FRLG map layers and HG artwork share one authoritative 16-unit tile grid. */
 (()=>{
- const prior=Renderer.world,images=new Map();
+ const prior=Renderer.world,screen=ctx,images=new Map();let stage;
+ // Tile crops always land on integer stage pixels. Upscaling a fully composed
+ // frame once prevents the atlas neighbour from bleeding into fractional edges.
+ function viewport(w,h){
+  if(!stage)stage=document.createElement('canvas');const sw=Math.ceil(w),sh=Math.ceil(h);
+  if(stage.width!==sw)stage.width=sw;if(stage.height!==sh)stage.height=sh;
+  const g=stage.getContext('2d');g.imageSmoothingEnabled=false;return g;
+ }
+ function present(screen,zoom){screen.save();screen.imageSmoothingEnabled=false;screen.drawImage(stage,0,0,stage.width*zoom,stage.height*zoom);screen.restore();}
  const image=path=>{if(!images.has(path)){const im=new Image();im.src='./'+path;images.set(path,im);}const im=images.get(path);return im.complete&&im.naturalWidth?im:null;};
  function texture(c,key,x,y,px,py){const atlas=image('environment/environment-atlas.png'),r=HG_ENV.textures[key];if(!atlas||!r)return false;const sx=r[0]+((x*16)%r[2]+r[2])%r[2],sy=r[1]+((y*16)%r[3]+r[3])%r[3];c.drawImage(atlas,sx,sy,16,16,px,py,T,T);return true;}
  function model(c,key,x,y,width){const meta=HG_LANDMARKS[key],f=meta&&HGModels.preview(meta);if(!f)return false;const natural=T/16/(f.nativePixelsPerUnit||meta.preview?.scale||8),scale=width?Math.min(natural,width/f.image.width):natural;c.drawImage(f.image,Math.round(x-f.anchorX*scale),Math.round(y-f.anchorY*scale),Math.round(f.image.width*scale),Math.round(f.image.height*scale));return true;}
@@ -8,9 +16,9 @@
   const m=Game.map;if(!m.native)return prior.call(this);
   const zoom=typeof Handheld!=='undefined'&&Handheld.mobile?1.7:1.25,VW=canvas.width/zoom,VH=canvas.height/zoom,p=Game.player;
   const maxX=m.w*T-VW,maxY=m.h*T-VH,ox=Math.round(maxX<0?maxX/2:Math.max(0,Math.min(maxX,p.px*T+T/2-VW/2))),oy=Math.round(maxY<0?maxY/2:Math.max(0,Math.min(maxY,p.py*T+T/2-VH/2)));
-  this.camera={x:ox,y:oy};ctx.save();ctx.scale(zoom,zoom);ctx.imageSmoothingEnabled=false;ctx.fillStyle=m.dungeon?'#171b25':m.inside?'#20354b':'#457b56';ctx.fillRect(0,0,VW,VH);
+  this.camera={x:ox,y:oy};const ctx=viewport(VW,VH);ctx.fillStyle=m.dungeon?'#171b25':m.inside?'#20354b':'#457b56';ctx.fillRect(0,0,stage.width,stage.height);
   const under=image('native-maps/'+m.native.tileset+'.under.png'),over=image('native-maps/'+m.native.tileset+'.over.png');
-  if(!under||!over){ctx.fillStyle='#f4f1d7';ctx.font='14px sans-serif';ctx.fillText('Preparando '+m.name+'…',24,VH/2);ctx.restore();return;}
+  if(!under||!over){ctx.fillStyle='#f4f1d7';ctx.font='14px sans-serif';ctx.fillText('Preparando '+m.name+'…',24,VH/2);present(screen,zoom);return;}
   const x0=Math.max(0,Math.floor(ox/T)-4),x1=Math.min(m.w,Math.ceil((ox+VW)/T)+4),y0=Math.max(0,Math.floor(oy/T)-6),y1=Math.min(m.h,Math.ceil((oy+VH)/T)+5),upper=[],actors=[];
   const changes=PersonalEngine.nativeTiles(m.id,{progress:Game.flags,league:Coop.state?.journal?.leagueRound||0});
   const forest=m.kind==='forest'||/Forest/.test(m.native.name),cave=m.dungeon,region=HG_ENV.regions[cave?'cave':forest?'forest':'kanto'];
@@ -33,21 +41,27 @@
    if(cave&&sem===3){const below=m.native.semantic[y+1]?.[x],above=m.native.semantic[y-1]?.[x],left=m.native.semantic[y]?.[x-1],right=m.native.semantic[y]?.[x+1];const open=t=>[0,2,5].includes(t),edge=[below,above,left,right].some(open);texture(ctx,region.cliffTop,x,y,px,py);if(edge){const face=open(below)?'north':open(above)?'south':open(right)?'west':'east';texture(ctx,region.wallTexture[face],x,y,px,py);}replaceOver=true;}
    if(!replaceOver)upper.push(()=>ctx.drawImage(over,tile%32*16,Math.floor(tile/32)*16,16,16,px,py,T,T));
   }
-  for(const {b,frame}of facades)actors.push({y:(b.door.y+1)*T,draw:()=>{ctx.fillStyle='#24384a';ctx.fillRect(b.door.x*T-ox,(b.door.y+.15)*T-oy,T,.85*T);NativeFacade.draw(ctx,b,frame,ox,oy,T);}});
+  for(const {b,frame}of facades)actors.push({y:NativeFacade.depth(b,T),draw:()=>{ctx.fillStyle='#24384a';ctx.fillRect(b.door.x*T-ox,(b.door.y+.15)*T-oy,T,.85*T);NativeFacade.draw(ctx,b,frame,ox,oy,T,m.grid);}});
   for(const n of m.npcs){if(n.hideWhen&&Game.flags[n.hideWhen]&&!(typeof FieldScenes!=='undefined'&&FieldScenes.current?.id===n.id))continue;if(n.staticObject&&n.look!=='pc')continue;const pose=typeof FieldScenes!=='undefined'?FieldScenes.pose(n):null;actors.push({y:(pose?.y??n.y)*T+31,draw:()=>{
    if(n.staticObject)return;const f=Math.max(0,Math.min(1,1-((n.walkUntil||0)-Game.time)/.3)),nx=(n.fromX??n.x)+(n.x-(n.fromX??n.x))*f,ny=(n.fromY??n.y)+(n.y-(n.fromY??n.y))*f;
-   if(this.storyObject(ctx,n,ox,oy))return;const sx=(pose?.x??nx)*T-ox,sy=(pose?.y??ny)*T-oy;this.person(ctx,sx,sy,pose?.dir||n.dir,n.look,pose?.moving||(n.walkUntil||0)>Game.time,n.cloneVariant);
+   if(n.groundModel){GroundPickups.draw(ctx,n,n.x*T-ox,n.y*T-oy,T,Game.time);return;}if(this.storyObject(ctx,n,ox,oy))return;const sx=(pose?.x??nx)*T-ox,sy=(pose?.y??ny)*T-oy;// The native upper layer masks the counter lip in the bottom 4 source pixels.
+   // Do not let the extra foot/shadow margin spill into the next (desk) tile.
+   const behindDesk=(n.role==='heal'||n.role==='nature')&&m.native.behavior[n.y+1]?.[n.x]===0x80;
+   if(behindDesk){ctx.save();ctx.beginPath();ctx.rect(sx-T,sy-2*T,3*T,3*T);ctx.clip();}
+   this.person(ctx,sx,sy,pose?.dir||n.dir,n.look,pose?.moving||(n.walkUntil||0)>Game.time,n.cloneVariant);
+   if(behindDesk)ctx.restore();
    if(pose?.notice){ctx.save();ctx.fillStyle='#1a283a';ctx.fillRect(sx+8,sy-25,17,20);ctx.fillStyle='#fff8da';ctx.fillRect(sx+10,sy-23,13,16);ctx.fillRect(sx+13,sy-7,5,3);ctx.fillStyle='#cb403e';ctx.fillRect(sx+15,sy-21,3,8);ctx.fillRect(sx+15,sy-11,3,3);ctx.restore();}
   }});}
   const drawStone=(x,y)=>actors.push({y:y*T+29,draw:()=>{if(!model(ctx,'cave-stalagmite',(x+.5)*T-ox,(y+1)*T-oy,T*.92)){this.ellipse(ctx,(x+.5)*T-ox,(y+.61)*T-oy,T*.4,T*.29,'#796e70');}}});
   for(const stone of m.smashRocks||[])if(!Game.flags[stone.id])drawStone(stone.x,stone.y);
+  if(m.seafoam)PersonalEngine.seafoamStones(m,Game.flags).forEach(({x,y})=>drawStone(x,y));
   if(m.stonePuzzle&&!Game.flags.tanoby_unlocked)PersonalEngine.puzzleStones(m,Game.flags).forEach(([x,y])=>drawStone(x,y));
   for(const b of m.blockers)if(!Game.flags[b.id])actors.push({y:b.y*T+29,draw:()=>{if(model(ctx,b.kind==='cutTree'?'kanto-tree':'cave-stalagmite',(b.x+.5)*T-ox,(b.y+1)*T-oy,b.kind==='cutTree'?1.3*T:T))return;const x=b.x*T-ox,y=b.y*T-oy;this.ellipse(ctx,x+T/2,y+T*.8,T*.4,T*.2,'#314530');if(b.kind==='cutTree'){this.box(ctx,x+T*.43,y+T*.48,T*.15,T*.45,'#88613d');this.ellipse(ctx,x+T/2,y+T*.3,T*.43,T*.5,'#44894e');this.ellipse(ctx,x+T*.42,y+T*.18,T*.28,T*.3,'#8abc55');}else this.ellipse(ctx,x+T/2,y+T*.5,T*.4,T*.4,'#8d8577');}});
-  for(const i of m.items)if(!i.hidden&&!Game.flags[i.id])actors.push({y:i.y*T+25,draw:()=>this.item(ctx,i.x*T-ox,i.y*T-oy)});
+  for(const i of m.items)if(!i.hidden&&!Game.flags[i.id])actors.push({y:i.y*T+25,draw:()=>GroundPickups.draw(ctx,i,i.x*T-ox,i.y*T-oy,T,Game.time)});
   if(Game.lead)actors.push({y:Game.follower.py*T+30,draw:()=>this.follow(ctx,Game.follower.px*T-ox,Game.follower.py*T-oy,Game.follower.dir,!!Game.anim)});
   actors.push({y:p.py*T+31,draw:()=>this.person(ctx,p.px*T-ox,p.py*T-oy,p.dir,Game.settings.avatar+(Coop.state?.trainer.cycling?'_bike':''),!!Game.anim)});
   Coop.drawActors(actors,ctx,ox,oy);actors.sort((a,b)=>a.y-b.y).forEach(a=>a.draw());upper.forEach(draw=>draw());
-  ctx.restore();if(this.frames%15===0){this.hint();const mini=$('minimap');if(mini){mini.hidden=UI.opened;if(!mini.hidden)UI.drawLocal(mini);}}
+  present(screen,zoom);if(this.frames%15===0){this.hint();const mini=$('minimap');if(mini){mini.hidden=UI.opened;if(!mini.hidden)UI.drawLocal(mini);}}
  };
  const talk=Game.talk;
  Game.talk=function(n){if(n.data?.key==='native_travel'){Coop.action('quest',{npc:n.id}).then(r=>{if(r?.dialog?.travel)UI.ask(n.name,r.dialog.text,r.dialog.travel.map(d=>({label:d.label,fn:async()=>{UI.close(true);await Coop.action('quest',{npc:n.id,destination:d.map});}})));});return;}return talk.call(this,n);};

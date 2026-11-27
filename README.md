@@ -1,6 +1,6 @@
-# Pokémon Hoja Verde · Compañeros 3.1.0
+# Pokémon Hoja Verde · Compañeros 3.4.0
 
-**Versión 3.3.0:** [combates, encuentros y continuidad de las partidas](RELEASE-3.3.0.md). [Comparativa con Verde Hoja, Radical Red y HeartGold](docs/comparativa-base-3.3.md).
+**Versión 3.4.0:** [Salón de la Fama, Islas Sete, MO y nueva interfaz](RELEASE-3.4.0.md). Cambios anteriores: [3.3.0](RELEASE-3.3.0.md). [Comparativa con Verde Hoja, Radical Red y HeartGold](docs/comparativa-base-3.3.md).
 
 Aventura fan de Kanto para navegador, con tu líder siguiéndote y una partida personal que puedes abrir a amigos. La geometría procede de 425 mapas originales de Verde Hoja; la campaña y sus eventos siguen adaptados al motor web compartido. El arte de HeartGold se integra progresivamente sin cambiar esas coordenadas.
 
@@ -20,13 +20,14 @@ Las medallas y objetos clave pertenecen a cada entrenador. La historia avanza pa
 
 ## Cambios de esta versión
 
-- 118 hojas originales de NPC, identidades correctas y eliminación del fallback al personaje jugador.
-- Aberturas visibles alineadas con las 74 puertas adaptadas. Recuperadas 159 casillas laterales de salidas anchas.
-- Historia opcional de Mewtwo e Isla Nueva desde la cuarta medalla y el Scope Silph, con Corey, Fergus, Neesha, tres clones guardianes y Mewtwo capturable.
-- Laboratorio remoto, Clon Balls, motes y recepción en el puesto activo, la banca o el PC. Los clones conservan nivel y genética; el original vuelve a su NPC y este recuerda lo ocurrido.
-- Marcas visuales de clon en batalla, fichas y seguidores. Menús integrados en la consola azul.
+- Recuperación de partidas atrapadas tras Gary: registro del equipo campeón y regreso a Paleta, conservando la partida.
+- Continuación guiada por Bill, el rescate de Pedrita, Pokédex Nacional, Rubí, Lorelei, Zafiro y Celio. Ferris de las siete islas y revanchas del Alto Mando con los equipos originales reforzados.
+- Siete MO enseñables, elección del movimiento que se olvida, Vuelo a destinos visitados, Cascada y puzles de hielo, corrientes, rocas y cintas.
+- Articuno, Zapdos, Moltres, Cueva Celeste/Mewtwo y un legendario errante según el inicial. La guía indica requisitos y rutas.
+- Ficha, movimientos, mochila, seis cajas del PC y evolución con presentación de cartucho; consola azul en móvil.
+- Descanso de siete pasos de hábitat tras combatir, objetos visibles con sus iconos, Iris detrás del mostrador y correcciones de franjas y fachadas.
 
-Detalle, límites y reglas: [actualización 3.1.0](RELEASE-3.1.0.md). Correcciones anteriores del mapa: [3.0.1](RELEASE-3.0.1.md).
+Detalle, pruebas y límites: [actualización 3.4.0](RELEASE-3.4.0.md). Clonación: [3.1.0](RELEASE-3.1.0.md). Correcciones anteriores del mapa: [3.0.1](RELEASE-3.0.1.md).
 
 ## Novedades de 3.0.0
 
@@ -66,9 +67,9 @@ La partida solitaria antigua se convierte sin borrar su original. Sus datos de e
 
 ## Mundo y mecánicas
 
-425 mapas nativos, cinco mapas del episodio opcional y dos alias de compatibilidad, diario de 24 hitos, atlas y mapa local. Campaña adaptada desde Oak hasta Liga y acceso a Isla Quarta. Se mantienen los 26 mapas del S. S. Anne y las plantas originales de cuevas, Silph y Torre. Importar geometría no equivale a ejecutar todos los scripts originales; consulta los límites de la versión.
+425 mapas nativos, cinco mapas del episodio opcional y dos alias de compatibilidad, diario de campaña y posliga, atlas y mapa local. Campaña adaptada desde Oak hasta la Liga, seguida por las misiones principales de las Islas Sete hasta reparar la Máquina de Redes. Se mantienen los 26 mapas del S. S. Anne y las plantas originales de cuevas, Silph y Torre. Importar geometría no equivale a ejecutar todos los scripts originales; consulta los límites de la versión.
 
-Los entrenadores adaptados admiten tres victorias por entrenador, con recompensa reducida en las revanchas; los entrenadores importados del mapa original admiten una victoria. Los gimnasios y jefes de historia se completan una vez; la Liga permite tres recorridos. Ayudar en un desafío ya completado no vuelve a conceder sus recompensas.
+Los entrenadores adaptados admiten tres victorias por entrenador, con recompensa reducida en las revanchas; los entrenadores importados del mapa original admiten una victoria. Los gimnasios y jefes de historia se completan una vez; la Liga puede repetirse; tras reparar la Máquina de Redes se activan los equipos de revancha. Ayudar en un desafío ya completado no vuelve a conceder sus recompensas.
 
 Seis Pokémon por equipo, PC de 180, PS/PP/estados persistentes, captura, piedras e intercambio, guardería individual en Ruta 5 y crianza en Quarta. Cuatro movimientos como máximo, con elección al aprender/evolucionar. Reglas HeartGold/Gen4 mediante `@pkmn/sim@0.10.11` (MIT): IV 0–31, EV 255 por característica/510 totales, naturalezas, habilidades normales, ataques de carga y efectos de turno.
 
@@ -78,7 +79,7 @@ Flechas/WASD: caminar; Shift: correr; Z/Enter: interactuar; X/Escape: opciones; 
 
 Pokémon Revolution Online es una referencia para la claridad del equipo, la presencia de otros entrenadores y las interacciones sociales. Su [wiki oficial](https://wiki.pokemonrevolution.net/PRO) y [documentación de scripts](https://docs.pokemonrevolution.net/index.html) se consultan como referencia; este proyecto no incorpora ni afirma disponer de su motor completo. Conservamos el requisito propio de jugar localmente y abrir mundos privados a amigos.
 
-La historia, geometría y puzles todavía no equivalen al cartucho completo. Faltan pesca, varios eventos secundarios, MT/MO enseñables, objetos equipados y contenido posterior. No hay chat ni un mundo MMO masivo. Transporte HTTP cada 350 ms con interpolación; falta validar carga y una campaña natural completa entre varios dispositivos. Los guardados locales son editables: no se ofrece una economía competitiva protegida contra trucos.
+La adaptación todavía no ejecuta todos los scripts del cartucho. Incluye pesca, Safari, MO enseñables, objetos equipados y la trama principal posterior a la Liga; quedan actividades secundarias y eventos de reparto. El catálogo es de 218 especies, no toda la Pokédex de HeartGold o Radical Red. El legendario errante conserva su estado y cambia de ruta, pero usa el combate silvestre normal y permite reintentar si se debilita. No hay chat ni un mundo MMO masivo. Transporte HTTP cada 350 ms con interpolación; falta validar carga y una campaña natural completa entre varios dispositivos. Los guardados locales son editables: no se ofrece una economía competitiva protegida contra trucos.
 
 Consulta [fidelidad y pendientes](docs/FIDELIDAD-FRLG.md), [multijugador](docs/MULTIPLAYER.md), [cambios 2.4](docs/CAMBIOS-2.4.md) y [correcciones 2.4.1](docs/CAMBIOS-2.4.1.md).
 

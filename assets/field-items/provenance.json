@@ -1,0 +1,583 @@
+{
+  "romSHA256": "f8908e0bd32cf27077a26b557e1eea0ff06ce8059bee5dc7d799aab44a070d48",
+  "iconTable": "0x3cf2c8",
+  "itemTable": "0x3d4d8c",
+  "items": {
+    "potion": {
+      "itemId": 13,
+      "label": "POCIÓN"
+    },
+    "antidote": {
+      "itemId": 14,
+      "label": "ANTÍDOTO"
+    },
+    "ball": {
+      "itemId": 4,
+      "label": "POKé BALL"
+    },
+    "paralyzeheal": {
+      "itemId": 18,
+      "label": "ANTIPARALIZ"
+    },
+    "tm09": {
+      "itemId": 297,
+      "label": "MT09"
+    },
+    "rarecandy": {
+      "itemId": 68,
+      "label": "CARAMELORARO"
+    },
+    "escaperope": {
+      "itemId": 85,
+      "label": "CUERDA HUIDA"
+    },
+    "moonstone": {
+      "itemId": 94,
+      "label": "PIEDRA LUNAR"
+    },
+    "tinymushroom": {
+      "itemId": 103,
+      "label": "MINI SETA"
+    },
+    "bigmushroom": {
+      "itemId": 104,
+      "label": "SETA GRANDE"
+    },
+    "ether": {
+      "itemId": 34,
+      "label": "ÉTER"
+    },
+    "starpiece": {
+      "itemId": 109,
+      "label": "TR. ESTRELLA"
+    },
+    "tm46": {
+      "itemId": 334,
+      "label": "MT46"
+    },
+    "revive": {
+      "itemId": 24,
+      "label": "REVIVIR"
+    },
+    "lavacookie": {
+      "itemId": 38,
+      "label": "GALLETA LAVA"
+    },
+    "hyperpotion": {
+      "itemId": 21,
+      "label": "HIPERPOCIÓN"
+    },
+    "chestoberry": {
+      "itemId": 134,
+      "label": "BAYA ATANIA"
+    },
+    "pechaberry": {
+      "itemId": 135,
+      "label": "BAYA MELOC"
+    },
+    "cheriberry": {
+      "itemId": 133,
+      "label": "BAYA ZREZA"
+    },
+    "superball": {
+      "itemId": 3,
+      "label": "SUPERBALL"
+    },
+    "tm31": {
+      "itemId": 319,
+      "label": "MT31"
+    },
+    "stardust": {
+      "itemId": 108,
+      "label": "POLVOESTELAR"
+    },
+    "xattack": {
+      "itemId": 75,
+      "label": "ATAQUE X"
+    },
+    "tm44": {
+      "itemId": 332,
+      "label": "MT44"
+    },
+    "superpotion": {
+      "itemId": 22,
+      "label": "SUPERPOCIÓN"
+    },
+    "burnheal": {
+      "itemId": 15,
+      "label": "ANTIQUEMAR"
+    },
+    "awakening": {
+      "itemId": 17,
+      "label": "DESPERTAR"
+    },
+    "iceheal": {
+      "itemId": 16,
+      "label": "ANTIHIELO"
+    },
+    "ultraball": {
+      "itemId": 2,
+      "label": "ULTRABALL"
+    },
+    "fullrestore": {
+      "itemId": 19,
+      "label": "RESTAU. TODO"
+    },
+    "tm02": {
+      "itemId": 290,
+      "label": "MT02"
+    },
+    "guardspec": {
+      "itemId": 73,
+      "label": "PROTEC. ESP."
+    },
+    "tm07": {
+      "itemId": 295,
+      "label": "MT07"
+    },
+    "fullheal": {
+      "itemId": 23,
+      "label": "CURA TOTAL"
+    },
+    "tm37": {
+      "itemId": 325,
+      "label": "MT37"
+    },
+    "maxrevive": {
+      "itemId": 25,
+      "label": "MÁX. REVIVIR"
+    },
+    "tm50": {
+      "itemId": 338,
+      "label": "MT50"
+    },
+    "ppup": {
+      "itemId": 69,
+      "label": "MÁS PP"
+    },
+    "xspeed": {
+      "itemId": 77,
+      "label": "VELOCIDAD X"
+    },
+    "tm12": {
+      "itemId": 300,
+      "label": "MT12"
+    },
+    "nugget": {
+      "itemId": 110,
+      "label": "PEPITA"
+    },
+    "tm21": {
+      "itemId": 309,
+      "label": "MT21"
+    },
+    "blackglasses": {
+      "itemId": 206,
+      "label": "GAFAS DE SOL"
+    },
+    "nestball": {
+      "itemId": 8,
+      "label": "NIDO BALL"
+    },
+    "netball": {
+      "itemId": 6,
+      "label": "MALLA BALL"
+    },
+    "tm49": {
+      "itemId": 337,
+      "label": "MT49"
+    },
+    "maxether": {
+      "itemId": 35,
+      "label": "ÉTER MÁX."
+    },
+    "calcium": {
+      "itemId": 67,
+      "label": "CALCIO"
+    },
+    "protein": {
+      "itemId": 64,
+      "label": "PROTEÍNA"
+    },
+    "iron": {
+      "itemId": 65,
+      "label": "HIERRO"
+    },
+    "tm41": {
+      "itemId": 329,
+      "label": "MT41"
+    },
+    "elixir": {
+      "itemId": 36,
+      "label": "ELIXIR"
+    },
+    "tm01": {
+      "itemId": 289,
+      "label": "MT01"
+    },
+    "card_key": {
+      "itemId": 355,
+      "label": "LL.MAGNÉTICA"
+    },
+    "carbos": {
+      "itemId": 66,
+      "label": "CARBURANTE"
+    },
+    "hpup": {
+      "itemId": 63,
+      "label": "MÁS PS"
+    },
+    "xspecial": {
+      "itemId": 79,
+      "label": "ESPECIAL X"
+    },
+    "zinc": {
+      "itemId": 70,
+      "label": "ZINC"
+    },
+    "tm08": {
+      "itemId": 296,
+      "label": "MT08"
+    },
+    "maxpotion": {
+      "itemId": 20,
+      "label": "MÁX. POCIÓN"
+    },
+    "tm22": {
+      "itemId": 310,
+      "label": "MT22"
+    },
+    "tm14": {
+      "itemId": 302,
+      "label": "MT14"
+    },
+    "secret_key": {
+      "itemId": 351,
+      "label": "LL. SECRETA"
+    },
+    "leafstone": {
+      "itemId": 98,
+      "label": "PIEDRA HOJA"
+    },
+    "tm11": {
+      "itemId": 299,
+      "label": "MT11"
+    },
+    "tm47": {
+      "itemId": 335,
+      "label": "MT47"
+    },
+    "quickclaw": {
+      "itemId": 183,
+      "label": "GARRA RÁPIDA"
+    },
+    "teeth": {
+      "itemId": 353,
+      "label": "DIENTES ORO"
+    },
+    "tm32": {
+      "itemId": 320,
+      "label": "MT32"
+    },
+    "maxelixir": {
+      "itemId": 37,
+      "label": "ELIXIR MÁX."
+    },
+    "repel": {
+      "itemId": 86,
+      "label": "REPELENTE"
+    },
+    "pearl": {
+      "itemId": 106,
+      "label": "PERLA"
+    },
+    "waterstone": {
+      "itemId": 97,
+      "label": "PIEDRA AGUA"
+    },
+    "bigpearl": {
+      "itemId": 107,
+      "label": "PERLA GRANDE"
+    },
+    "cleansetag": {
+      "itemId": 190,
+      "label": "AMULETO"
+    },
+    "xaccuracy": {
+      "itemId": 78,
+      "label": "PRECISIÓN X"
+    },
+    "soothebell": {
+      "itemId": 184,
+      "label": "CAMP. ALIVIO"
+    },
+    "thunderstone": {
+      "itemId": 96,
+      "label": "PIEDRATRUENO"
+    },
+    "tm17": {
+      "itemId": 305,
+      "label": "MT17"
+    },
+    "tm25": {
+      "itemId": 313,
+      "label": "MT25"
+    },
+    "firestone": {
+      "itemId": 95,
+      "label": "PIEDRA FUEGO"
+    },
+    "direhit": {
+      "itemId": 74,
+      "label": "DIRECTO"
+    },
+    "razzberry": {
+      "itemId": 148,
+      "label": "BAYA FRAMBU"
+    },
+    "blukberry": {
+      "itemId": 149,
+      "label": "BAYA ORAM"
+    },
+    "nanabberry": {
+      "itemId": 150,
+      "label": "BAYA LATANO"
+    },
+    "wepearberry": {
+      "itemId": 151,
+      "label": "BAYA PERAGU"
+    },
+    "oranberry": {
+      "itemId": 139,
+      "label": "BAYA ARANJA"
+    },
+    "rawstberry": {
+      "itemId": 136,
+      "label": "BAYA SAFRE"
+    },
+    "aspearberry": {
+      "itemId": 137,
+      "label": "BAYA PERASI"
+    },
+    "persimberry": {
+      "itemId": 140,
+      "label": "BAYA CAQUIC"
+    },
+    "pinapberry": {
+      "itemId": 152,
+      "label": "BAYA PINIA"
+    },
+    "lumberry": {
+      "itemId": 141,
+      "label": "BAYA ZIUELA"
+    },
+    "waterfall": {
+      "itemId": 345,
+      "label": "MO07"
+    },
+    "nevermeltice": {
+      "itemId": 212,
+      "label": "ANTIDERRETIR"
+    },
+    "tm36": {
+      "itemId": 324,
+      "label": "MT36"
+    },
+    "upgrade": {
+      "itemId": 218,
+      "label": "MEJORA"
+    },
+    "silkscarf": {
+      "itemId": 217,
+      "label": "PAÑUELO SEDA"
+    },
+    "laxincense": {
+      "itemId": 221,
+      "label": "INCIE. SUAVE"
+    },
+    "seaincense": {
+      "itemId": 220,
+      "label": "INCIE. MAR."
+    },
+    "sacredash": {
+      "itemId": 45,
+      "label": "CEN. SAGRADA"
+    },
+    "leppaberry": {
+      "itemId": 138,
+      "label": "BAYA ZANAMA"
+    },
+    "tm05": {
+      "itemId": 293,
+      "label": "MT05"
+    },
+    "sitrusberry": {
+      "itemId": 142,
+      "label": "BAYA ZIDRA"
+    },
+    "tm40": {
+      "itemId": 328,
+      "label": "MT40"
+    },
+    "xdefend": {
+      "itemId": 76,
+      "label": "DEFENSA X"
+    },
+    "leftovers": {
+      "itemId": 200,
+      "label": "RESTOS"
+    },
+    "tm48": {
+      "itemId": 336,
+      "label": "MT48"
+    },
+    "tm18": {
+      "itemId": 306,
+      "label": "MT18"
+    },
+    "tm45": {
+      "itemId": 333,
+      "label": "MT45"
+    },
+    "tm43": {
+      "itemId": 331,
+      "label": "MT43"
+    },
+    "maxrepel": {
+      "itemId": 84,
+      "label": "MÁX. REPEL"
+    },
+    "ppmax": {
+      "itemId": 71,
+      "label": "MÁX. PP"
+    },
+    "metalcoat": {
+      "itemId": 199,
+      "label": "REV.METÁLICO"
+    },
+    "dragonscale": {
+      "itemId": 201,
+      "label": "ESCAMADRAGÓN"
+    },
+    "sunstone": {
+      "itemId": 93,
+      "label": "PIEDRA SOLAR"
+    },
+    "kingsrock": {
+      "itemId": 187,
+      "label": "ROCA DEL REY"
+    },
+    "heartscale": {
+      "itemId": 111,
+      "label": "ESC. CORAZÓN"
+    },
+    "machobrace": {
+      "itemId": 181,
+      "label": "VESTIDURA"
+    },
+    "luckypunch": {
+      "itemId": 222,
+      "label": "PUÑO SUERTE"
+    },
+    "masterball": {
+      "itemId": 1,
+      "label": "MASTER BALL"
+    },
+    "helix": {
+      "itemId": 357,
+      "label": "FÓSIL HELIX"
+    },
+    "dome": {
+      "itemId": 358,
+      "label": "FÓSIL DOMO"
+    },
+    "ruby": {
+      "itemId": 373,
+      "label": "RUBÍ"
+    },
+    "sapphire": {
+      "itemId": 374,
+      "label": "ZAFIRO"
+    },
+    "scope": {
+      "itemId": 359,
+      "label": "SCOPE SILPH"
+    },
+    "parcel": {
+      "itemId": 349,
+      "label": "CORREO-OAK"
+    },
+    "bicycle": {
+      "itemId": 360,
+      "label": "BICICLETA"
+    },
+    "lift_key": {
+      "itemId": 356,
+      "label": "LL. ASCENSOR"
+    },
+    "flute": {
+      "itemId": 350,
+      "label": "POKé FLAUTA"
+    },
+    "bike_voucher": {
+      "itemId": 352,
+      "label": "BONO BICI"
+    },
+    "map": {
+      "itemId": 361,
+      "label": "MAPA"
+    },
+    "tea": {
+      "itemId": 369,
+      "label": "TÉ"
+    },
+    "coin_case": {
+      "itemId": 260,
+      "label": "MONEDERO"
+    },
+    "old_rod": {
+      "itemId": 262,
+      "label": "CAÑA VIEJA"
+    },
+    "good_rod": {
+      "itemId": 263,
+      "label": "CAÑA BUENA"
+    },
+    "super_rod": {
+      "itemId": 264,
+      "label": "SUPERCAÑA"
+    },
+    "bill": {
+      "itemId": 265,
+      "label": "TICKET BARCO"
+    },
+    "rainbow": {
+      "itemId": 368,
+      "label": "IRIS-TICKET"
+    },
+    "cut": {
+      "itemId": 339,
+      "label": "MO01"
+    },
+    "fly": {
+      "itemId": 340,
+      "label": "MO02"
+    },
+    "surf_lesson": {
+      "itemId": 341,
+      "label": "MO03"
+    },
+    "strength": {
+      "itemId": 342,
+      "label": "MO04"
+    },
+    "flash": {
+      "itemId": 343,
+      "label": "MO05"
+    },
+    "rock_smash": {
+      "itemId": 344,
+      "label": "MO06"
+    }
+  }
+}

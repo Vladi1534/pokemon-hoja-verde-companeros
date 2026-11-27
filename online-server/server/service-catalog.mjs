@@ -1,6 +1,7 @@
 // FRLG shop departments, with prices and useful item effects kept in one place.
 export const NATURE_PRICE=5000;
 export const serviceItems={
+ iapapaberry:{name:'Baya Pabaya',price:0,held:'Iapapa Berry',pocket:'items',description:'Equipada, restaura PS cuando están bajos. Su sabor amargo puede confundir a un Pokémon de naturaleza que lo deteste.'},
  paralyzeheal:{name:'Antiparalizador',price:200,status:['par']},awakening:{name:'Despertar',price:250,status:['slp']},burnheal:{name:'Antiquemar',price:250,status:['brn']},iceheal:{name:'Antihielo',price:250,status:['frz']},
  superrepel:{name:'Superrepelente',price:500,steps:200},maxrepel:{name:'Repelente Máximo',price:700,steps:250},
  freshwater:{name:'Agua Fresca',price:200,heal:50},sodapop:{name:'Refresco',price:300,heal:60},lemonade:{name:'Limonada',price:350,heal:80},

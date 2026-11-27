@@ -1,6 +1,8 @@
-# Estado actual 3.0
+# Estado actual 3.4
 
-La referencia histórica de abajo describe la versión 2.4. Para el estado vigente, consulta [RELEASE-3.0](../RELEASE-3.0.md): ahora se importa la geometría original de 425 mapas, se usan reglas HeartGold, XP por rival y objetos clave persistentes. La conversión de todos los eventos y gráficos sigue en curso.
+Consulta [RELEASE-3.4.0](../RELEASE-3.4.0.md) para el alcance actual: 425 mapas originales, reglas de cuarta generación, 218 especies, MO enseñables y Vuelo, pesca y Safari, objetos equipados, Salón de la Fama y misiones principales de las Islas Sete hasta Celio y las revanchas de la Liga.
+
+**Todo lo que sigue es una referencia histórica de la versión 2.4**, conservada para documentar cómo evolucionó el proyecto. Sus listas de pendientes y cifras no describen la versión actual. No se afirma equivalencia completa con todos los scripts, actividades y repartos del cartucho.
 
 # Referencia de Verde Hoja y alcance de la adaptación 2.4
 
