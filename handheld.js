@@ -41,10 +41,38 @@ const Handheld={
   document.querySelectorAll('[data-console-switch]').forEach(button=>button.onclick=()=>{UI.close(true);Coop.sendChoice(b,'switch '+button.dataset.consoleSwitch);});
  },
  social(){return Friends.menu();},
+ musicControls(withEffects=false){
+  const percent=Math.round(Audio.musicVolume*100);
+  return `<div class="audio-setting music-setting">
+   <label for="musicVolume">Música</label>
+   <input id="musicVolume" type="range" min="${Math.round(Audio.minMusicVolume*100)}" max="100" step="1" value="${percent}" aria-valuetext="${percent}%" ${Audio.on?'':'disabled'}>
+   <output id="musicPercent" for="musicVolume">${percent}%</output>
+  </div>
+  ${withEffects?`<label class="audio-setting">Efectos<input id="effectsVolume" type="range" min="0" max="100" value="${Math.round((Audio.effectsVolume??.6)*100)}"></label>`:''}
+  <button class="console-resume" id="consoleSound">${Audio.on?'Silenciar todo':'Activar sonido'}</button>`;
+ },
+ bindMusic(){
+  const slider=$('musicVolume'),toggle=$('consoleSound');
+  slider.oninput=()=>{
+   Audio.volume('music',slider.valueAsNumber/100);
+   $('musicPercent').value=slider.value+'%';
+   slider.setAttribute('aria-valuetext',slider.value+'%');
+  };
+  toggle.onclick=()=>{
+   const on=Audio.toggle();
+   slider.disabled=!on;
+   toggle.textContent=on?'Silenciar todo':'Activar sonido';
+   if(on)slider.focus({preventScroll:true});
+  };
+ },
+ sound(){
+  UI.open('music',UI.top('Volumen','SONIDO')+this.musicControls());
+  this.bindMusic();
+ },
  settings(){
-  UI.open('console-settings',UI.top('Opciones','KANTO · 3.4.0')+`<button class="console-resume" id="consoleSound">${Audio.on?'Sonido activado':'Activar sonido'}</button><label class="audio-setting">Música<input id="musicVolume" type="range" min="0" max="100" value="${Math.round((Audio.musicVolume??.4)*100)}"></label><label class="audio-setting">Efectos<input id="effectsVolume" type="range" min="0" max="100" value="${Math.round((Audio.effectsVolume??.6)*100)}"></label><button class="console-resume" id="consoleRun">${Game.settings.run?'Movimiento: correr':'Movimiento: caminar'}</button><details class="menu-details"><summary>Partida y créditos</summary><div class="save-options"><button id="consoleCopy">Descargar partida</button><button id="consoleCredits">Créditos</button></div><p class="coop-note">Importa tu copia desde la pantalla inicial para recuperar el entrenador y sus amigos.</p></details>`);
-  $('consoleSound').onclick=()=>{Audio.toggle();this.settings();};$('consoleRun').onclick=()=>{Game.settings.run=!Game.settings.run;this.settings();};$('consoleCopy').onclick=()=>Personal.export();$('consoleCredits').onclick=()=>UI.credits();
-  $('musicVolume').oninput=e=>Audio.volume?.('music',+e.target.value/100);$('effectsVolume').oninput=e=>Audio.volume?.('effects',+e.target.value/100);
+  UI.open('console-settings',UI.top('Opciones','KANTO · 3.4.0')+`${this.musicControls(true)}<button class="console-resume" id="consoleRun">${Game.settings.run?'Movimiento: correr':'Movimiento: caminar'}</button><details class="menu-details"><summary>Partida y créditos</summary><div class="save-options"><button id="consoleCopy">Descargar partida</button><button id="consoleCredits">Créditos</button></div><p class="coop-note">Importa tu copia desde la pantalla inicial para recuperar el entrenador y sus amigos.</p></details>`);
+  this.bindMusic();$('consoleRun').onclick=()=>{Game.settings.run=!Game.settings.run;this.settings();};$('consoleCopy').onclick=()=>Personal.export();$('consoleCredits').onclick=()=>UI.credits();
+  $('effectsVolume').oninput=e=>Audio.volume?.('effects',+e.target.value/100);
 
  }
 };

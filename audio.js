@@ -1,6 +1,6 @@
 /* Original HG sequences rendered from the user-supplied archive; see audio/CREDITS.md. */
 const Soundtrack={
- ctx:null,on:true,musicVolume:.34,effectsVolume:.45,buffers:new Map(),loading:new Map(),sources:new Set(),musicKey:null,generation:0,
+ ctx:null,on:true,minMusicVolume:.05,musicVolume:.34,effectsVolume:.45,buffers:new Map(),loading:new Map(),sources:new Set(),musicKey:null,generation:0,
  init(){
   if(!this.on)return;
   try{
@@ -12,9 +12,14 @@ const Soundtrack={
  warmEffects(){const keys=Object.keys(AUDIO_CATALOG.sfx);const next=()=>{const key=keys.shift();if(key)this.buffer('sfx',key).catch(()=>{}).finally(next);};for(let i=0;i<3;i++)next();},
  levels(){if(this.ctx){this.musicGain.gain.setTargetAtTime(this.on?this.musicVolume:0,this.ctx.currentTime,.05);this.effectsGain.gain.setTargetAtTime(this.on?this.effectsVolume:0,this.ctx.currentTime,.03);}},
  remember(){try{localStorage.setItem('KANTO_AUDIO_V1',JSON.stringify({on:this.on,music:this.musicVolume,effects:this.effectsVolume}));}catch{}},
- volume(which,value){value=Math.max(0,Math.min(1,value));this[which==='music'?'musicVolume':'effectsVolume']=value;this.levels();this.remember();},
+ musicLevel(value){return Number.isFinite(value)?Math.max(this.minMusicVolume,Math.min(1,value)):this.musicVolume;},
+ volume(which,value){
+  if(which==='music')this.musicVolume=this.musicLevel(value);
+  else this.effectsVolume=Math.max(0,Math.min(1,value));
+  this.levels();this.remember();
+ },
  toggle(){this.on=!this.on;this.remember();if(this.on){this.init();this.update();}else this.stop();this.levels();this.button();return this.on;},
- button(){const b=$('soundButton');if(b){b.textContent=this.on?'♫':'♪';b.setAttribute('aria-label',this.on?'Silenciar sonido':'Activar sonido');}},
+ button(){const b=$('soundButton');if(b){b.textContent=this.on?'♫':'♪';b.setAttribute('aria-label',this.on?'Volumen de música':'Volumen de música, sonido desactivado');}},
  async buffer(type,key){
   const id=type+':'+key,asset=AUDIO_CATALOG[type]?.[key];if(!asset)throw Error('Audio desconocido');
   if(this.buffers.has(id)){const b=this.buffers.get(id);this.buffers.delete(id);this.buffers.set(id,b);return b;}
@@ -105,7 +110,7 @@ const Soundtrack={
   this.current=null;this.musicKey=null;this.failedKey=key;this.retryAt=performance.now()+5000;
  }
 };
-try{const p=JSON.parse(localStorage.getItem('KANTO_AUDIO_V1')||'null');if(p){Soundtrack.on=p.on!==false;Soundtrack.musicVolume=Math.max(0,Math.min(1,Number(p.music)||0));Soundtrack.effectsVolume=Math.max(0,Math.min(1,Number(p.effects)||0));}}catch{}
+try{const p=JSON.parse(localStorage.getItem('KANTO_AUDIO_V1')||'null');if(p){Soundtrack.on=p.on!==false;Soundtrack.musicVolume=Soundtrack.musicLevel(p.music);Soundtrack.effectsVolume=Math.max(0,Math.min(1,Number(p.effects)||0));}}catch{}
 document.addEventListener('pointerdown',()=>{Soundtrack.init();Soundtrack.button();Soundtrack.update();},{capture:true});
 document.addEventListener('keydown',()=>{Soundtrack.init();Soundtrack.update();},{capture:true});
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('#soundButton,#consoleSound'))Soundtrack.effect('select');});
