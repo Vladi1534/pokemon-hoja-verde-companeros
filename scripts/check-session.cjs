@@ -18,7 +18,41 @@ vm.runInContext(fs.readFileSync(path.join(root,'personal-engine.js'),'utf8'),con
 vm.runInContext('window.PersonalEngine=PersonalEngine;',context);
 for(const file of ['coop.js','personal-client.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context);
 
+// A title-screen map has no active trainer and cannot process movement.
+const startup=vm.createContext({...context,Game:{...context.Game,mode:'title',saved:()=>null},
+ Input:{clear(){}},SPECIES:{1:{name:'Bulbasaur'},4:{name:'Charmander'},7:{name:'Squirtle'}}});
+for(const file of ['ui.js','coop.js','personal-client.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),startup);
+const menu=vm.runInContext('UI',startup);
+getNode('game').focus=()=>{};
 (async()=>{
+ await vm.runInContext('Personal.title()',startup);
+ assert.equal(menu.kind,'personal-title');
+ assert(!getNode('modal').innerHTML.includes('data-action="close"'));
+ menu.close();
+ assert.equal(menu.opened,true);
+ getNode('personalNew').onclick();
+ assert.equal(menu.kind,'personal-new');
+ for(const kind of ['personal-new','ask','console-settings','online']){
+  if(kind!=='personal-new')menu.open(kind,'');
+  menu.close(kind==='ask');
+  assert.equal(menu.kind,'personal-title',kind+' must return to the start menu');
+  assert.equal(getNode('modalShade').hidden,false);
+ }
+ assert.equal(memory.size,0,'cancel must not create or replace a save');
+ const prior=JSON.stringify({portable:{trainer:{name:'QA'}}});
+ memory.set('KANTO_PERSONAL_V1',prior);
+ await vm.runInContext('Personal.title()',startup);
+ getNode('personalNew').onclick();
+ assert.equal(menu.kind,'ask');
+ menu.close();
+ assert.equal(menu.kind,'personal-title');
+ assert.equal(memory.get('KANTO_PERSONAL_V1'),prior);
+ memory.clear();
+ vm.runInContext("Coop.active=true;Game.mode='world'",startup);
+ menu.open('start','');menu.close();
+ assert.equal(getNode('modalShade').hidden,true,'an active trainer can return to the map');
+ console.log('PASS title and trainer creation: closing before play never exposes an inactive map');
+
  await vm.runInContext(`(async()=>{
   const profile=PersonalEngine.newPersonal('Client QA',1);
   const game=new PersonalEngine.LocalGame(profile);

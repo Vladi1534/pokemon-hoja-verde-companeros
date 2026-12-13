@@ -64,7 +64,14 @@ const Coop={
  Game.talk=function(n){if(!Coop.active)return original.talk.call(this,n);if(n.id==='guide')Coop.challenge('coop');else Coop.action('quest',{npc:n.id});};
  UI.side=function(){if(Coop.active)return Coop.side();return original.side.call(this)};
  UI.refresh=function(){original.refresh.call(this);if(Coop.active)Coop.status()};
- UI.close=function(force=false){if(!force&&!Coop.active&&this.kind==='online'&&Game.mode==='title'){this.title();return}return original.close.call(this,force)};
+ UI.close=function(force=false){
+  // The map behind the title is decorative until a trainer is installed.
+  if(!Coop.active&&Game.mode==='title'){
+   if(!this.opened||this.kind!=='personal-title')this.title();
+   return;
+  }
+  return original.close.call(this,force);
+ };
  UI.settings=function(){if(Coop.active)return Coop.options();return original.settings.call(this)};
  UI.map=function(tab='atlas'){if(Coop.active)return Coop.journal();return original.map.call(this,tab)};
  Story.target=function(){if(!Coop.active)return original.target.call(this);const p=Coop.state.progress,goal=!p.accepted||p.parcel?'pallet':'viridian_shop',id=goal==='pallet'?(p.delivered?'guide':'oak'):'parcel';if(Game.mapId===goal){const n=Game.map.npcs.find(n=>n.id===id);return n?{x:n.x,y:n.y,label:n.name}:null}const route=this.route(Game.mapId,goal);return route.length?{...route[0],label:MAPS[route[0].to].name}:null;};
