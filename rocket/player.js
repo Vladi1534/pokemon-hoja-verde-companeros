@@ -21,12 +21,13 @@ function openDatabase() {
 // Check and write a revision inside one transaction so another tab cannot erase a newer save.
 function access(key, value) {
   return new Promise((resolve,reject) => {
-    const tx = db.transaction('local', value ? 'readwrite' : 'readonly');
+    const tx = db.transaction('local', value !== undefined ? 'readwrite' : 'readonly');
     const store = tx.objectStore('local');
     let result;
     tx.onabort = () => reject(Error(locked ? 'Otra pestaña guardó esta partida. Recarga para continuar.' :
       'No se pudo guardar. Revisa el espacio disponible en tu navegador.'));
     tx.oncomplete = () => resolve(result);
+    if (key === cart && value === null) { store.delete(key); return; }
     if (value && key === cart) { store.put(value, key); return; }
     const read = store.get(key);
     read.onsuccess = () => {
@@ -42,8 +43,69 @@ function access(key, value) {
   });
 }
 
+// Reserve space for saves before keeping the replaceable cartridge.
+async function cacheGame(bytes) {
+  try {
+    const space=await navigator.storage.estimate();
+    if (space.quota-space.usage > bytes.length + 32*1024*1024) await access(cart,bytes);
+  } catch { /* A full cache must not prevent playing. */ }
+}
+const fallbackKey=()=> 'KANTO_ROCKET_V1/'+slot;
+async function readSlot() {
+  const normal=await access(slot);
+  const local=JSON.parse(localStorage.getItem(fallbackKey())||'null');
+  if (!local || (normal && normal.revision>=local.revision)) return normal;
+  try {
+    const compressed=Uint8Array.from(atob(local.gz),c=>c.charCodeAt(0));
+    const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
+    return {revision:local.revision,time:local.time,sram:bytes.slice(0,131072),state:bytes.slice(131072)};
+  } catch { throw Error('No se pudo abrir el último guardado. Se conservó la partida.'); }
+}
+async function writeSlot(snapshot) {
+  const write=async()=>{
+    const key=fallbackKey();
+    const fallback=JSON.parse(localStorage.getItem(key)||'null');
+    if (!fallback || fallback.revision<revision) {
+      try { await access(slot,snapshot); return; }
+      catch(e) { if (locked) throw e; }
+      // Keep all trainer records. Only discard the optional game download.
+      try { await access(cart,null); await access(slot,snapshot); return; }
+      catch(e) { if (locked) throw e; }
+    }
+    // An independent compressed checkpoint for browsers with limited IndexedDB.
+    const stream=new Blob([snapshot.sram,snapshot.state]).stream().pipeThrough(new CompressionStream('gzip'));
+    const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
+    let raw='';
+    for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384));
+    const stored=await access(slot);
+    const other=JSON.parse(localStorage.getItem(key)||'null');
+    if (Math.max(stored?.revision||0,other?.revision||0)!==revision) {
+      locked=true;
+      throw Error('Otra pestaña guardó esta partida. Recarga para continuar.');
+    }
+    try {
+      localStorage.setItem(key,JSON.stringify({revision:revision+1,time:Date.now(),gz:btoa(raw)}));
+    } catch { throw Error('No hay espacio para guardar. Libera espacio sin borrar los datos de Kanto y reintenta.'); }
+  };
+  return navigator.locks ? navigator.locks.request(fallbackKey(),write) : write();
+}
+
 const server=location.hostname==='vladi1534.github.io'?'https://kanto-companeros-online.v-jimenez-moroni.chatgpt.site':location.origin;
-function block(index) {
+function unpack(encoded) {
+  return Uint8Array.fromBase64?Uint8Array.fromBase64(encoded):Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+}
+async function block(index) {
+  const url=server+'/rocket/episode-'+index+'.js';
+  if (server===location.origin) {
+    // Treat our own assets as data. Avoid duplicating them in the worker cache.
+    const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(90000)});
+    if (!response.ok) throw Error('No se pudo cargar la parte '+(index+1)+' de la historia. Reintenta.');
+    const text=(await response.text()).trim();
+    const prefix='window.rocketBlock("';
+    if (!text.startsWith(prefix)||!text.endsWith('");'))throw Error('La historia llegó incompleta. Reintenta.');
+    return unpack(text.slice(prefix.length,-3));
+  }
   return new Promise((resolve,reject)=>{
     const script=document.createElement('script');
     const finish=()=>{clearTimeout(timer);delete window.rocketBlock;script.remove();};
@@ -51,13 +113,13 @@ function block(index) {
     const timer=setTimeout(fail,90000);
     window.rocketBlock=encoded=>{
       try{
-        const part=Uint8Array.fromBase64?Uint8Array.fromBase64(encoded):Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+        const part=unpack(encoded);
         finish();resolve(part);
       }catch{fail();}
     };
     script.onerror=fail;
     script.referrerPolicy='no-referrer';
-    script.src=server+'/rocket/episode-'+index+'.js';
+    script.src=url;
     document.head.append(script);
   });
 }
@@ -83,7 +145,7 @@ async function init() {
   db = await openDatabase();
   const stored = await access(cart);
   if(stored)try { game=await validate(stored); } catch { game=null; }
-  const previous=await access(slot);
+  const previous=await readSlot();
   el('welcome').textContent=previous?t.name+', tu historia alternativa te espera. Tu equipo de Kanto sigue a salvo.':
     '¡Felicidades por ganar la Liga, '+t.name+'! En esta historia alternativa empezarás con un equipo nuevo. Tus Pokémon, medallas y avances de Kanto se conservarán en otra partida.';
   launch.textContent=previous?'Continuar historia':'Comenzar historia';
@@ -143,9 +205,9 @@ async function begin(t) {
     if(current?.id!==t.id)throw Error('La partida de Kanto cambió. Vuelve al menú para continuar.');
     if(!game){
       game=await loadEpisode(current);
-      try{ await access(cart,game); }catch{ /* The cache is optional. */ }
+      await cacheGame(game);
     }
-    const previous = await access(slot);
+    const previous = await readSlot();
     revision = previous?.revision || 0;
     const module = await window.createMgbaModule().catch(() => {
       throw Error('No se pudo cargar el motor. Revisa tu conexión y vuelve a intentarlo.');
@@ -173,7 +235,7 @@ function save() {
   saving = saving.then(async () => {
     if (locked) return false;
     try {
-      await access(slot, checkpoint);
+      await writeSlot(checkpoint);
       revision++;
       saved.textContent = 'Guardado · ' + new Date().toLocaleTimeString('es-CL');
       saved.className = '';
