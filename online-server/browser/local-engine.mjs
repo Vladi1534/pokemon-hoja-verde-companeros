@@ -4,7 +4,7 @@ export {naturePreview,canTeach,shopStock,shopTitles,casinoPrizes,NATURE_PRICE} f
 export {natureAdvice,natureSource} from '../server/nature-guide.mjs';
 export {nativeTiles} from '../server/native-state.mjs';
 import {migrateRules,RULES_VERSION} from '../server/rules-migration.mjs';
-export {challengeBlock} from '../server/campaign.mjs';
+export {challengeBlock,isTrainerPair} from '../server/campaign.mjs';
 export {puzzleStones,previewNavigation,visibleTrainer,trainerFacing} from '../server/navigation.mjs';
 import {migrateHealth} from '../server/battles.mjs';
 import {dex} from '../server/creatures.mjs';

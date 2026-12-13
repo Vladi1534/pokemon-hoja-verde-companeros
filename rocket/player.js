@@ -1,7 +1,7 @@
-import {digest, readGame, startCore, trainer, validate} from './engine.js';
+import {digest, credentials, decodeEpisode, startCore, trainer, validate} from './engine.js?v=tre2';
 
 const el = id => document.getElementById(id);
-const launch = el('launch'), file = el('file'), back = el('back');
+const launch = el('launch'), back = el('back');
 const status = el('status'), saved = el('saved'), volume = el('volume');
 const ctx = el('display').getContext('2d', {alpha:false});
 const frame = ctx.createImageData(240,160);
@@ -42,6 +42,37 @@ function access(key, value) {
   });
 }
 
+const server=location.hostname==='vladi1534.github.io'?'https://kanto-companeros-online.v-jimenez-moroni.chatgpt.site':location.origin;
+function block(index) {
+  return new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    const finish=()=>{clearTimeout(timer);delete window.rocketBlock;script.remove();};
+    const fail=()=>{finish();reject(Error('No pudimos cargar la historia. Revisa tu conexión y reintenta.'));};
+    const timer=setTimeout(fail,90000);
+    window.rocketBlock=encoded=>{
+      try{
+        const part=Uint8Array.fromBase64?Uint8Array.fromBase64(encoded):Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+        finish();resolve(part);
+      }catch{fail();}
+    };
+    script.onerror=fail;
+    script.referrerPolicy='no-referrer';
+    script.src=server+'/rocket/episode-'+index+'.js';
+    document.head.append(script);
+  });
+}
+async function loadEpisode(t) {
+  const res=await fetch(server+'/api/episode',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(credentials(t)),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(20000)});
+  const grant=await res.json();
+  if(!res.ok||!grant.unlock)throw Error(grant.error||'No se pudo confirmar tu victoria en la Liga.');
+  status.textContent='Preparando Team Rocket · 1 de 2…';
+  const first=await block(0);
+  status.textContent='Preparando Team Rocket · 2 de 2…';
+  const second=await block(1);
+  status.textContent='Iniciando la aventura…';
+  return decodeEpisode([first,second],grant.unlock);
+}
 async function init() {
   const t = trainer(JSON.parse(localStorage.getItem('KANTO_PERSONAL_V1')), localStorage.getItem('KANTO_PERSONAL_PENDING'));
   if (!t) {
@@ -49,23 +80,17 @@ async function init() {
     return;
   }
   slot = 'slot/' + digest + '/' + t.id;
-  el('welcome').textContent = t.name + ', tu aventura de Kanto queda a salvo. Aquí tendrás otra partida con su propio equipo.';
   db = await openDatabase();
   const stored = await access(cart);
-  if (stored) {
-    try { game = await validate(stored); } catch { game = null; }
-  }
-  const previous = await access(slot);
-  if (game) {
-    launch.textContent = previous ? 'Continuar historia' : 'Iniciar historia';
-    status.textContent = previous ? 'Guardado en este navegador · ' + new Date(previous.time).toLocaleString('es-CL') :
-      'Usa START para comenzar. Tu progreso se guarda en este navegador.';
-  } else {
-    status.textContent = 'Usa tu copia de Dragonsden 2026. El juego y tu avance quedan en este navegador y en este sitio. No se envían al servidor.';
-  }
-  launch.hidden = false;
-  launch.onclick = () => game ? begin() : file.click();
-  file.onchange = () => { if (file.files[0]) begin(file.files[0]); };
+  if(stored)try { game=await validate(stored); } catch { game=null; }
+  const previous=await access(slot);
+  el('welcome').textContent=previous?t.name+', tu historia alternativa te espera. Tu equipo de Kanto sigue a salvo.':
+    '¡Felicidades por ganar la Liga, '+t.name+'! En esta historia alternativa empezarás con un equipo nuevo. Tus Pokémon, medallas y avances de Kanto se conservarán en otra partida.';
+  launch.textContent=previous?'Continuar historia':'Comenzar historia';
+  status.textContent=previous?'Último guardado · '+new Date(previous.time).toLocaleString('es-CL'):'La partida se guarda en este navegador.';
+  launch.hidden=false;
+  launch.onclick=()=>begin(t);
+  if(new URLSearchParams(location.search).has('start'))await begin(t);
 }
 
 let audio, gain, nextTime = 0;
@@ -85,6 +110,7 @@ function enableSound() {
     audio.resume().catch(()=>{});
   } catch { volume.disabled = true; }
 }
+for(const event of ['pointerdown','keydown'])window.addEventListener(event,()=>{if(running&&audio?.state==='suspended')enableSound();});
 function play(samples, rate) {
   if (audio?.state !== 'running' || !gain || nextTime > audio.currentTime + .14) return;
   // Some GBA titles change mixer frequency during play.
@@ -106,18 +132,18 @@ function showError(error) {
   status.textContent = error.message;
   status.className = 'error';
 }
-async function begin(selected) {
+async function begin(t) {
   if (launch.disabled) return;
   enableSound();
   launch.disabled = true;
   status.className = '';
-  status.textContent = selected ? 'Comprobando tu archivo…' : 'Preparando la partida…';
+  status.textContent='Preparando la partida…';
   try {
-    if (selected) {
-      const bytes = await readGame(selected);
-      await access(cart, bytes);
-      game = bytes;
-      launch.textContent = 'Abrir historia';
+    const current=trainer(JSON.parse(localStorage.getItem('KANTO_PERSONAL_V1')),localStorage.getItem('KANTO_PERSONAL_PENDING'));
+    if(current?.id!==t.id)throw Error('La partida de Kanto cambió. Vuelve al menú para continuar.');
+    if(!game){
+      game=await loadEpisode(current);
+      try{ await access(cart,game); }catch{ /* The cache is optional. */ }
     }
     const previous = await access(slot);
     revision = previous?.revision || 0;
@@ -130,9 +156,9 @@ async function begin(selected) {
     el('console').hidden = false;
     resume();
   } catch (e) {
-    file.value = '';
+    launch.textContent='Reintentar';
     launch.disabled = false;
-    showError(e);
+    showError(e instanceof TypeError||e.name==='TimeoutError'?Error('No pudimos cargar la historia. Comprueba tu conexión y reintenta.'):e);
   }
 }
 

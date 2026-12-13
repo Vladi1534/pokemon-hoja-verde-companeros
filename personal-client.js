@@ -14,7 +14,7 @@ const Personal={
   catch{this.saveError=true;UI.toast('No queda espacio para guardar. Descarga una copia desde Mi partida antes de cerrar.');return false;}
  },
  async save(notify=true){if(!Coop.active)return false;if(this.mode==='solo')return this.persist(null,notify);const data=await Coop.action('checkpoint');if(data&&notify)UI.toast('Progreso online guardado y copia local actualizada.');return !!data;},
- async rocket(){
+ async rocket(launchNow=false){
   if(this.changing||this.connecting||this.pending()||Coop.requestBusy)return UI.toast('Espera a que termine la conexión.');
   const record=Coop.active?this.record:this.read();
   if(!(Coop.active?Coop.state?.progress:record?.portable?.trainer?.progress)?.champion)return UI.toast('Gana la Liga Pokémon para abrir Team Rocket Edition.');
@@ -24,7 +24,10 @@ const Personal={
    try{await Coop.flushMovement();}catch{return UI.toast('Espera a que termine el movimiento.');}
    if(this.changing||this.pending()||this.mode!=='solo'||this.engine?.activeBattle||Coop.playback||!this.persist())return;
   }
-  location.assign('./rocket/index.html'+(/\/play(?:\.html)?$/.test(location.pathname)?'?from=play':''));
+  const target=new URL('./rocket/index.html',location.href);
+  if(/\/play(?:\.html)?$/.test(location.pathname))target.searchParams.set('from','play');
+  if(launchNow)target.searchParams.set('start','1');
+  location.assign(target.href);
  },
  inviteCode(raw=location.hash){
   const value=new URLSearchParams(raw.slice(1)).get('sala')?.trim()||'';

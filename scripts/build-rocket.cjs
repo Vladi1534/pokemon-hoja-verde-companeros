@@ -1,4 +1,4 @@
-/* Ship the player only. The cartridge is selected locally after the League. */
+/* Ship the player only. Kanto Online serves the separate episode after the League. */
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');

@@ -4,7 +4,7 @@ import {seafoamStep,seafoamTransition} from './seafoam.mjs';
 import {fieldReason,fieldMoveIds} from './field-moves.mjs';
 import {paceStep} from './encounter-pace.mjs';
 import {habitatAt,safariArea} from './encounters.mjs';
-import {world,gate,done,challengeBlock} from './campaign.mjs';
+import {world,gate,done,challengeBlock,isTrainerPair} from './campaign.mjs';
 import {nativeCell} from './native-state.mjs';
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 export function walkable(map,x,y,state){const m=world.maps[map],t=state&&m?.native?nativeCell(m,x,y,state).grid:m?.grid[y]?.[x];return t!==undefined&&![2,3,7,10].includes(t)&&(!state||!(m.blockers||[]).some(b=>b.x===x&&b.y===y&&!state.progress[b.id]&&!state.sharedGates?.[b.id]))&&!m.npcs.some(n=>!n.staticObject&&n.x===x&&n.y===y&&!(state&&n.hideWhen&&done(state,n.hideWhen)))&&!m.signs.some(n=>n.x===x&&n.y===y);}
@@ -50,7 +50,7 @@ export function visibleTrainer(nav,now){
  if(!nav.enabled||!nav.healthy||nav.grace>0)return null;
  const p=nav.position,map=world.maps[p.map],state={progress:nav.progress};
  return map.npcs.find(n=>{
-  if(n.role!=='trainer'||done(state,n.id)||challengeBlock(state,n))return false;
+  if(n.role!=='trainer'||(nav.singleReady&&isTrainerPair(n))||done(state,n.id)||challengeBlock(state,n))return false;
   if(n.data.sceneTriggers)return !nav.progress.bill&&n.data.sceneTriggers.some(q=>q.x===p.x&&q.y===p.y);
   const [dx,dy]=dirs[trainerFacing(n,now)];
   for(let i=1;i<=(n.data.sight??4);i++){
@@ -87,5 +87,5 @@ export function previewNavigation(nav,dir,now){
  if(method&&(!map.encounterGate||nav.progress[map.encounterGate])&&paceStep(next,nav,method,baseRate,encounterRoll(next.id,next.steps,p)))next.event={kind:'wild',method};
  return next;
 }
-export function navigationState(ctx,m,enabled=true){return {version:1,cycling:!!m.cycling,id:m.id,fieldMoves:fieldMoveIds(m),league:ctx.league||0,position:{...m.position},steps:m.steps||0,repel:m.repel||0,grace:m.travelGrace||0,wildGrace:m.wildGrace??0,wildDistance:m.wildDistance||0,progress:{...ctx.progress,...ctx.sharedGates},enabled,healthy:m.party.some(p=>!p.eggSteps&&p.hp>0)};}
+export function navigationState(ctx,m,enabled=true){return {version:1,cycling:!!m.cycling,id:m.id,fieldMoves:fieldMoveIds(m),league:ctx.league||0,position:{...m.position},steps:m.steps||0,repel:m.repel||0,grace:m.travelGrace||0,wildGrace:m.wildGrace??0,wildDistance:m.wildDistance||0,progress:{...ctx.progress,...ctx.sharedGates},enabled,singleReady:m.party.filter(p=>!p.eggSteps&&p.hp>0).length<2,healthy:m.party.some(p=>!p.eggSteps&&p.hp>0)};}
 export function movementClock(now,sent){return Number.isFinite(sent)?Math.max(now-3000,Math.min(now,sent)):now;}

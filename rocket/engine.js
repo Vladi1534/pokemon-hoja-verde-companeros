@@ -6,65 +6,28 @@ export function trainer(record, pending) {
   return !pending && record?.mode === 'solo' && t?.progress?.champion && t.id ? t : null;
 }
 
-async function extract(zip) {
-  const dv = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
-  const u32 = offset => dv.getUint32(offset, true);
-  const u16 = offset => dv.getUint16(offset, true);
-  let end = zip.length - 22;
-  const limit = Math.max(0, end - 65535);
-  while (end >= limit && (u32(end) !== 0x06054b50 || end + 22 + u16(end+20) !== zip.length)) end--;
-  if (end < limit) throw Error();
-  let at = u32(end+16);
-  for (let i = 0; i < u16(end+10); i++) {
-    if (u32(at) !== 0x02014b50) throw Error();
-    const length = u16(at+28);
-    const name = new TextDecoder().decode(zip.subarray(at+46, at+46+length));
-    if (/\.gba$/i.test(name) && u32(at+24) === SIZE && !/(^|\/)(__MACOSX\/|\._)/.test(name)) {
-      const local = u32(at+42), method = u16(at+10);
-      if (u16(at+8) & 1 || u32(local) !== 0x04034b50) throw Error();
-      const start = local + 30 + u16(local+26) + u16(local+28);
-      const data = zip.subarray(start, start + u32(at+20));
-      if (method === 0) return data.slice();
-      if (method !== 8) throw Error();
-      const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-      const reader = stream.getReader(), bytes = new Uint8Array(SIZE);
-      let offset = 0;
-      for (;;) {
-        const {done, value} = await reader.read();
-        if (done) break;
-        if (offset + value.length > SIZE) {
-          await reader.cancel();
-          throw Error();
-        }
-        bytes.set(value, offset);
-        offset += value.length;
-      }
-      if (offset !== SIZE) throw Error();
-      return bytes;
-    }
-    at += 46 + length + u16(at+30) + u16(at+32);
-  }
-  throw Error();
-}
-
 export async function validate(bytes) {
   if (bytes?.length === SIZE) {
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
     if (Array.from(hash, n => n.toString(16).padStart(2, '0')).join('') === digest) return bytes;
   }
-  throw Error('Selecciona la edición de Dragonsden 2026. Este archivo es de otra versión o está incompleto.');
+  throw Error('La historia no llegó completa. Vuelve a intentarlo.');
 }
 
-export async function readGame(file) {
-  if (!file?.size || file.size > 128 * 1024 * 1024 || !/\.(gba|zip)$/i.test(file.name)) {
-    throw Error('Elige el ZIP original o PkmnTeamRocket.gba de 32 MB.');
-  }
-  let bytes = new Uint8Array(await file.arrayBuffer());
-  if (/\.zip$/i.test(file.name)) {
-    try { bytes = await extract(bytes); }
-    catch { throw Error('No pude abrir el ZIP. Descomprímelo y selecciona PkmnTeamRocket.gba.'); }
-  }
-  return validate(bytes);
+export function credentials(t) {
+ const f=t.progress, last=t.hallOfFame?.at(-1);
+ return {champion:!!f.champion,clears:f.league_clears||last?.clear||1,
+  badges:Array.from({length:8},(_,i)=>f['badge'+(i+1)]).filter(Boolean).length,
+  hall:last?{clear:last.clear,teamSize:last.team.length}:null};
+}
+export async function decodeEpisode(parts,unlock) {
+ const packed=new Uint8Array(parts.reduce((size,part)=>size+part.length,0));
+ let at=0;
+ for(const part of parts){packed.set(part,at);at+=part.length;}
+ const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(unlock),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
+ const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:packed.subarray(0,12)},key,packed.subarray(12));
+ const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+ return validate(new Uint8Array(await new Response(stream).arrayBuffer()));
 }
 
 // mGBA 0.3.1. Never write a new checkpoint if an earlier one failed to load.

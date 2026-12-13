@@ -69,6 +69,18 @@ export function scoreMove(b,user,target,move){
 function available(b,user,foes,request){return (request||user.moveSlots).map((slot,i)=>{const move=b.dex.moves.get(slot.id);if(slot.disabled||slot.pp<=0)return {i,score:-Infinity};const options=foes.map(target=>({i,move,target,score:scoreMove(b,user,target,move)}));return options.sort((a,b)=>b.score-a.score)[0]||{i,score:-Infinity};}).sort((a,b)=>b.score-a.score);}
 function switchScore(b,p,foes){const attack=available(b,p,foes).find(o=>Number.isFinite(o.score))?.score??-100;const threat=Math.max(0,...foes.map(t=>Math.max(0,...t.types.map(type=>2**b.dex.getEffectiveness(type,p)*(b.dex.getImmunity(type,p)?1:0)))));return attack+p.hp/p.maxhp*12-threat*12;}
 export function trainerChoice(state,b,side){
+ if(b.gameType==='doubles'){
+  const r=side.activeRequest;
+  if(!r?.active||r.forceSwitch)return 'default';
+  const foes=side.foes().filter(p=>p.hp>0);
+  return side.active.map((user,i)=>{
+   if(!user?.hp)return 'pass';
+   const best=available(b,user,foes,r.active[i]?.moves).find(o=>Number.isFinite(o.score));
+   if(!best)return 'default';
+   const single=['normal','any','adjacentFoe'].includes(best.move.target);
+   return 'move '+(best.i+1)+(single?' '+user.getLocOf(best.target):'');
+  }).join(',');
+ }
  const user=side.active[0],foes=side.foes().filter(p=>p.hp>0),request=side.activeRequest;
  if(!user||!request)return 'default';
  const bench=side.pokemon.map((p,i)=>({p,i})).filter(x=>!x.p.isActive&&x.p.hp>0).map(x=>({...x,score:switchScore(b,x.p,foes)})).sort((a,c)=>c.score-a.score);

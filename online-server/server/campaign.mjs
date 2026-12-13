@@ -9,6 +9,30 @@ import {createMon,addMon,heal,species} from './creatures.mjs';
 import {restPoint} from './recovery.mjs';
 import {mewtwoInteract,cloneTrials,cloneMemory,cloneJournal} from './mewtwo-story.mjs';
 export {world};
+// Both map sprites of an official pair share a trainer index and a single roster.
+const partners=new Map();
+for(const map of Object.values(world.maps)){
+ const seen=new Map();
+ for(const n of map.npcs){
+  const d=n.data;
+  if(n.role!=='trainer'||!d?.nativeTrainer||!/^TRAINER_CLASS_(TWINS|COOL_COUPLE|YOUNG_COUPLE|SIS_AND_BRO|CRUSH_KIN)$/.test(d.trainerClass))continue;
+  const first=seen.get(d.nativeTrainer);
+  if(first){const pair=[first.id,n.id];for(const id of pair)partners.set(id,pair);}
+  else seen.set(d.nativeTrainer,n);
+ }
+}
+export function isTrainerPair(n){return !!(partners.has(n?.id)||n?.data?.opponents?.length===2);}
+function pairEncounter(n,team){
+ const pair=partners.get(n.id);
+ if(!pair&&!isTrainerPair(n))return {};
+ const names=n.name.split('-');
+ const opponents=n.data.opponents||[0,1].map(i=>({name:names[i]||n.name,team:team.filter((_,index)=>index%2===i)}));
+ // Alternate the rosters so both leads appear on turn one, reserves only once.
+ const combined=[];
+ for(let i=0;i<Math.max(...opponents.map(o=>o.team.length));i++)
+  for(const rival of opponents)if(rival.team[i])combined.push(rival.team[i]);
+ return {doubles:true,opponents,team:combined,pair};
+}
 export const chapters=[
  ['parcel','El pedido de Oak','viridian_shop','viridian_shop_clerk','Recoge el paquete del profesor en la tienda de Ciudad Verde.'],
  ['delivery','La Pokédex','pallet_lab','pallet_lab_oak','Vuelve al laboratorio de Paleta. Oak entregará las Pokédex y las primeras Poké Balls.'],
@@ -102,6 +126,7 @@ export function interact(s,m,p,n,input={}){const f=s.progress,key=n.data?.key;
 // A single eligibility check is used by sight, dialogue and battle creation.
 export function challengeBlock(s,n){
  if(!n)return 'Ese entrenador ya no está aquí.';
+ if(partners.get(n.id)?.some(id=>s.progress[id]||s.progress['wins_'+id]>0))return 'Ya derrotaste a esta pareja. ¡Sigue tu aventura!';
  if(n.data?.maxWins&&(s.progress['wins_'+n.id]??Number(!!s.progress[n.id]))>=n.data.maxWins)return n.data.maxWins===1?'Este entrenador ya ha sido derrotado. ¡Continúa tu aventura!':'¡Ya disputamos nuestros tres combates! Gracias por entrenar conmigo.';
  for(const key of n.data?.requires||[])if(!done(s,key))return gate(s,key);
  if(n.id==='route24_recruiter'&&![0,1,2,3,4].every(i=>done(s,'route24_bridge'+i)))return 'Supera primero a los cinco entrenadores del Puente Pepita. Te esperaré aquí.';
@@ -133,6 +158,6 @@ export function encounter(s,m,p,n){const reason=challengeBlock(s,n);if(reason)th
  if(n.role==='league'&&s.league===4)team=[[18,59],[65,57],[112,59],...({1:[[103,59],[130,61],[6,63]],4:[[59,59],[103,61],[9,63]],7:[[130,59],[59,61],[3,63]]}[m.starter])];
  if(n.id==='route24_recruiter'&&![0,1,2,3,4].every(i=>f['route24_bridge'+i]))throw Error('Supera primero a los cinco entrenadores del puente.');
  if(n.id==='silph_3_giovanni'&&!f.silph_2_rival)throw Error('Azul te espera en el departamento de desarrollo.');
- if(!team)throw Error('Este personaje no propone un combate.');const leagueSet=n.role==='league'&&f.network_repaired?rematchParty(m.starter,s.league||0):null;if(leagueSet)team=leagueSet.team;const repeatable=n.role==='trainer'&&!/rocket|giovanni|rival|bridge\d|recruiter|mansion_2_scientist/.test(n.id);const wins=f['wins_'+flag]??Number(!!f[flag]);if(repeatable&&wins>=3)throw Error('Este entrenador ya completó tres combates con el grupo.');if(!repeatable&&f[flag]&&kind!=='practice'&&kind!=='league')throw Error('Este desafío ya está completado para el grupo.');return {name:n.data?.title||name,team,sets:leagueSet?.sets||n.data?.sets,trainerLook:n.look,trainerPic:n.data?.trainerPic,trainerClass:n.data?.trainerClass||null,memory:cloneMemory(n,m.party,m.rewards),opponents:n.data?.opponents,flag,badge,kind,repeatable,round:s.league||0,rematch:!!leagueSet||repeatable&&wins>0};
+ if(!team)throw Error('Este personaje no propone un combate.');const leagueSet=n.role==='league'&&f.network_repaired?rematchParty(m.starter,s.league||0):null;if(leagueSet)team=leagueSet.team;const repeatable=!isTrainerPair(n)&&n.role==='trainer'&&!/rocket|giovanni|rival|bridge\d|recruiter|mansion_2_scientist/.test(n.id);const wins=f['wins_'+flag]??Number(!!f[flag]);if(repeatable&&wins>=3)throw Error('Este entrenador ya completó tres combates con el grupo.');if(!repeatable&&f[flag]&&kind!=='practice'&&kind!=='league')throw Error('Este desafío ya está completado para el grupo.');return {name:n.data?.title||name,team,sets:leagueSet?.sets||n.data?.sets,trainerLook:n.look,trainerPic:n.data?.trainerPic,trainerClass:n.data?.trainerClass||null,memory:cloneMemory(n,m.party,m.rewards),opponents:n.data?.opponents,...pairEncounter(n,team),flag,badge,kind,repeatable,round:s.league||0,rematch:!!leagueSet||repeatable&&wins>0};
 }
-export function victory(s,b){if(s.personal){for(const id of b.rewardOwners||Object.values(b.owners)){const m=s.members.find(m=>m.id===id),ctx=campaignFor(s,m);if(b.encounter?.kind!=='league'||ctx.league===b.encounter.round)victory(ctx,b);}return;}const e=b.encounter;if(!e)return;if(e.kind==='league'){s.league=(s.league||0)+1;if(s.league===5){s.progress.league_clears=(s.progress.league_clears??Number(!!s.progress.champion))+1;s.progress.champion=true;s.league=0;for(const m of s.members||[])recordChampions(m,s.progress);}return;}if(e.flag){if(e.repeatable)s.progress['wins_'+e.flag]=(s.progress['wins_'+e.flag]??Number(!!s.progress[e.flag]))+1;s.progress[e.flag]=true;}}
+export function victory(s,b){if(s.personal){for(const id of b.rewardOwners||Object.values(b.owners)){const m=s.members.find(m=>m.id===id),ctx=campaignFor(s,m);if(b.encounter?.kind!=='league'||ctx.league===b.encounter.round)victory(ctx,b);}return;}const e=b.encounter;if(!e)return;if(e.kind==='league'){s.league=(s.league||0)+1;if(s.league===5){s.progress.league_clears=(s.progress.league_clears??Number(!!s.progress.champion))+1;s.progress.champion=true;s.league=0;for(const m of s.members||[])recordChampions(m,s.progress);}return;}if(e.flag){if(e.repeatable)s.progress['wins_'+e.flag]=(s.progress['wins_'+e.flag]??Number(!!s.progress[e.flag]))+1;s.progress[e.flag]=true;for(const id of e.pair||[])s.progress[id]=true;}}

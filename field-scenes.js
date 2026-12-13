@@ -30,7 +30,7 @@ var FieldScenes=(()=>{
   Input.clear();Game.mode='approach';Audio.effect('notice');Game.player.dir=dirTo(Game.player,route.at(-1));
   s.timer=setTimeout(()=>{if(current!==s||Game.mapId!==s.map||!Coop.active||Game.mode==='coop-battle'){clear();return;}
    const line=n.data?.quote||({gym:'Has llegado hasta aquí con tu equipo. ¡Veamos cómo combates!',league:'Has cruzado las puertas de la Liga. ¡Adelante!'}[n.role])||'¡Nuestras miradas se han cruzado! Te reto a un combate.';
-   Game.say(n.name,String(line).replace(/\s+/g,' ').trim(),()=>after(s));
+   Game.say(n.name,(PersonalEngine.isTrainerPair?.(n)?'¡Combate doble! ':'')+String(line).replace(/\s+/g,' ').trim(),()=>after(s));
   },s.alert+Math.max(0,route.length-1)*s.step);
  }
  function beginAfter(n,route){const at=route?.at(-1);if(at)current={id:n.id,map:Game.mapId,path:[at],start:performance.now(),step:1,alert:0,departing:true};}

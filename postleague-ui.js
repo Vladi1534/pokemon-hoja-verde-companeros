@@ -10,8 +10,21 @@ const HallOfFame={
    '<div class="hall-actions"><button id="hallContinue" class="primary">'+(h.inHall?'Volver a Paleta':'Acompañar al profesor Oak')+'</button><button id="hallLater">Quedarme un momento</button></div>');
   $('hallLater').onclick=()=>UI.close(true);
   $('hallContinue').onclick=async()=>{if(this.busy)return;this.busy=true;$('hallContinue').disabled=true;
-   try{const r=await Coop.action(h.inHall?'hall_return':'hall_enter');if(r){UI.close(true);if(h.inHall){Audio.effect('heal');Game.say('Profesor Oak','Tu equipo quedó registrado. Visítame en el laboratorio; te indicaré cómo continuar en las Islas Sete.');}else this.open();}}
+   try{const r=await Coop.action(h.inHall?'hall_return':'hall_enter');if(r){UI.close(true);if(h.inHall){Audio.effect('heal');this.unlocked();}else this.open();}}
    finally{this.busy=false;if($('hallContinue'))$('hallContinue').disabled=false;}
+  };
+ },
+ unlocked(){
+  const online=Personal.mode==='online';
+  const goOn=()=>{UI.close(true);Game.say('Profesor Oak','Tu equipo quedó registrado. Visítame en el laboratorio para continuar en las Islas Sete.');};
+  UI.open('story-unlocked',UI.top('¡Felicidades por ganar la Liga!','HISTORIA ALTERNATIVA DESBLOQUEADA',false)+
+   '<div class="hall-dialog"><b>Team Rocket Edition</b><p>En esta historia empezarás con un equipo nuevo. Tus Pokémon, medallas y avances de Kanto quedan a salvo. Puedes volver cuando quieras.</p>'+
+   (online?'<p>Para cambiar de historia debes salir de la sesión online. Si eres anfitrión, se cerrará tu mundo para los invitados.</p>':'')+
+   '</div><div class="hall-actions"><button class="primary" id="hallRocket">'+(online?'Guardar, salir y abrir Team Rocket':'Jugar Team Rocket Edition')+'</button><button id="hallKanto">Seguir en Kanto</button></div>');
+  $('hallKanto').onclick=goOn;
+  $('hallRocket').onclick=async()=>{
+   if(online){await Personal.leave();if(Personal.mode!=='solo')return;}
+   await Personal.rocket(true);
   };
  },
  check(){

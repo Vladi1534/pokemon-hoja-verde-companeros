@@ -16,7 +16,7 @@ var BattleReplay=(()=>{
   mon.hp=match[2]?Math.max(0,Math.min(100,Math.ceil(100*Number(match[1])/Math.max(1,Number(match[2]))))):0;
   const roster=view.sides.find(s=>s.id===sideId)?.roster?.find(m=>m.active);if(roster)roster.fainted=mon.hp===0;
   mon.fainted=mon.hp===0;mon.status=['psn','tox','brn','par','slp','frz'].includes(match[3])?match[3]:'';
-  if(view.you?.side===sideId){const own=view.you.team.find(p=>p.active);if(own){own.hp=Math.min(own.maxHp,Math.max(0,view.you.events&&match[2]?Number(match[1]):Math.round(mon.hp*own.maxHp/100)));own.fainted=mon.fainted;own.status=mon.status;}}
+  if(view.you&&(view.you.side===sideId||view.double&&sideId==='p3')){const own=view.you.team.find(p=>view.double?p.lane===sideId:p.active);if(own){own.hp=Math.min(own.maxHp,Math.max(0,view.you.events&&match[2]?Number(match[1]):Math.round(mon.hp*own.maxHp/100)));own.fainted=mon.fainted;own.status=mon.status;}}
  }
  function frames(previous,next,translate){
   if(!previous||previous.id!==next.id||next.revision<=previous.revision)return [];
@@ -51,7 +51,10 @@ var BattleReplay=(()=>{
    if(['switch','drag','replace'].includes(kind)){
     const side=view.sides.find(s=>s.id===id),target=next.sides.find(s=>s.id===id)?.active[0];
     if(side&&target)side.active=[copy(target)];
-    if(view.you?.side===id){const active=next.you?.team.find(m=>m.active);if(active)view.you.team=next.you.team.map(m=>m.uid===active.uid?copy(m):{...copy(view.you.team.find(old=>old.uid===m.uid)||m),active:false});}
+    if(view.double&&view.you&&['p1','p3'].includes(id)){
+     const incoming=next.you?.team.find(p=>p.lane===id);
+     if(incoming)view.you.team=view.you.team.map(p=>p.uid===incoming.uid?copy(incoming):p.lane===id?{...p,active:false,lane:undefined}:p);
+    }else if(view.you?.side===id){const active=next.you?.team.find(m=>m.active);if(active)view.you.team=next.you.team.map(m=>m.uid===active.uid?copy(m):{...copy(view.you.team.find(old=>old.uid===m.uid)||m),active:false});}
     condition(view,id,p[4]);
     messages=[text||'Un nuevo Pokémon entra al combate.'];push(null,680);if(!view.safari&&(view.encounter!=='wild'||view.sides.find(s=>s.id===id)?.owner))out.at(-1).release=id;continue;
    }
