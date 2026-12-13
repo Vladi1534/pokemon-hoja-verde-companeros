@@ -19,6 +19,7 @@
   const under=image('native-maps/'+m.native.tileset+'.under.png'),over=image('native-maps/'+m.native.tileset+'.over.png');
   if(!under||!over){ctx.fillStyle='#f4f1d7';ctx.font='14px sans-serif';ctx.fillText('Preparando '+m.name+'…',24,VH/2);screen.restore();return;}
   const x0=Math.max(0,Math.floor(ox/T)-4),x1=Math.min(m.w,Math.ceil((ox+VW)/T)+4),y0=Math.max(0,Math.floor(oy/T)-6),y1=Math.min(m.h,Math.ceil((oy+VH)/T)+5),upper=[],actors=[];
+  const motion=FieldMotion.begin(m);
   const changes=PersonalEngine.nativeTiles(m.id,{progress:Game.flags,league:Coop.state?.journal?.leagueRound||0});
   const forest=m.kind==='forest'||/Forest/.test(m.native.name),cave=m.dungeon,region=HG_ENV.regions[cave?'cave':forest?'forest':'kanto'];
   const facades=m.buildings.filter(b=>b.nativeFacade).map(b=>{const key=b.kind==='shop'&&b.id!=='celadon_shop'?'poke-mart-compact':HGLayout.key(b,m.id);return {b,key,frame:key&&HG_LANDMARKS[key]&&HGModels.preview(HG_LANDMARKS[key])};}).filter(a=>a.frame);
@@ -38,10 +39,12 @@
    else if(!m.inside&&[0,1,8,9,13,16,17].includes(tile)||!m.inside&&m.id==='pallet'&&tile===662){texture(ctx,region.floor,x,y,px,py);}
    else if(sem===2&&behavior!==0x11){texture(ctx,region.water||HG_ENV.regions.kanto.water,x,y,px,py);}
    if(cave&&sem===3){const below=m.native.semantic[y+1]?.[x],above=m.native.semantic[y-1]?.[x],left=m.native.semantic[y]?.[x-1],right=m.native.semantic[y]?.[x+1];const open=t=>[0,2,5].includes(t),edge=[below,above,left,right].some(open);texture(ctx,region.cliffTop,x,y,px,py);if(edge){const face=open(below)?'north':open(above)?'south':open(right)?'west':'east';texture(ctx,region.wallTexture[face],x,y,px,py);}replaceOver=true;}
+   if(sem===2&&!motion.off&&!cave)FieldMotion.sparkle(ctx,x,y,px,py,motion.clock);
    if(!replaceOver)upper.push(()=>ctx.drawImage(over,tile%32*16,Math.floor(tile/32)*16,16,16,px,py,T,T));
   }
+  FieldMotion.trail(ctx,ox,oy);
   for(const {b,frame}of facades)actors.push({y:NativeFacade.depth(b,T),draw:()=>{ctx.fillStyle='#24384a';ctx.fillRect(b.door.x*T-ox,(b.door.y+.15)*T-oy,T,.85*T);NativeFacade.draw(ctx,b,frame,ox,oy,T,m.grid);}});
-  for(const n of m.npcs){if(n.hideWhen&&Game.flags[n.hideWhen]&&!(typeof FieldScenes!=='undefined'&&FieldScenes.current?.id===n.id))continue;if(n.staticObject&&n.look!=='pc')continue;const pose=typeof FieldScenes!=='undefined'?FieldScenes.pose(n):null;actors.push({y:(pose?.y??n.y)*T+31,draw:()=>{
+  for(const n of m.npcs){if(n.hideWhen&&Game.flags[n.hideWhen]&&!(typeof FieldScenes!=='undefined'&&FieldScenes.current?.id===n.id))continue;if(n.staticObject&&n.look!=='pc')continue;const pose=(typeof FieldScenes!=='undefined'?FieldScenes.pose(n):null)||motion.resident(n);actors.push({y:(pose?.y??n.y)*T+31,draw:()=>{
    if(n.staticObject)return;const f=Math.max(0,Math.min(1,1-((n.walkUntil||0)-Game.time)/.3)),nx=(n.fromX??n.x)+(n.x-(n.fromX??n.x))*f,ny=(n.fromY??n.y)+(n.y-(n.fromY??n.y))*f;
    if(n.groundModel){GroundPickups.draw(ctx,n,n.x*T-ox,n.y*T-oy,T,Game.time);return;}if(this.storyObject(ctx,n,ox,oy))return;const sx=(pose?.x??nx)*T-ox,sy=(pose?.y??ny)*T-oy;// The native upper layer masks the counter lip in the bottom 4 source pixels.
    // Do not let the extra foot/shadow margin spill into the next (desk) tile.
@@ -57,8 +60,8 @@
   if(m.stonePuzzle&&!Game.flags.tanoby_unlocked)PersonalEngine.puzzleStones(m,Game.flags).forEach(([x,y])=>drawStone(x,y));
   for(const b of m.blockers)if(!Game.flags[b.id])actors.push({y:b.y*T+29,draw:()=>{if(model(ctx,b.kind==='cutTree'?'kanto-tree':'cave-stalagmite',(b.x+.5)*T-ox,(b.y+1)*T-oy,b.kind==='cutTree'?1.3*T:T))return;const x=b.x*T-ox,y=b.y*T-oy;this.ellipse(ctx,x+T/2,y+T*.8,T*.4,T*.2,'#314530');if(b.kind==='cutTree'){this.box(ctx,x+T*.43,y+T*.48,T*.15,T*.45,'#88613d');this.ellipse(ctx,x+T/2,y+T*.3,T*.43,T*.5,'#44894e');this.ellipse(ctx,x+T*.42,y+T*.18,T*.28,T*.3,'#8abc55');}else this.ellipse(ctx,x+T/2,y+T*.5,T*.4,T*.4,'#8d8577');}});
   for(const i of m.items)if(!i.hidden&&!Game.flags[i.id])actors.push({y:i.y*T+25,draw:()=>GroundPickups.draw(ctx,i,i.x*T-ox,i.y*T-oy,T,Game.time)});
-  if(Game.lead)actors.push({y:Game.follower.py*T+30,draw:()=>this.follow(ctx,Game.follower.px*T-ox,Game.follower.py*T-oy,Game.follower.dir,!!Game.anim)});
-  actors.push({y:p.py*T+31,draw:()=>this.person(ctx,p.px*T-ox,p.py*T-oy,p.dir,Game.settings.avatar+(Coop.state?.trainer.cycling?'_bike':''),!!Game.anim)});
+  if(Game.lead)actors.push({y:Game.follower.py*T+30,draw:()=>FieldMotion.follower(this,ctx,Game.follower.px*T-ox,Game.follower.py*T-oy,Game.follower.dir,motion)});
+  actors.push({y:p.py*T+31,draw:()=>FieldMotion.player(this,ctx,p.px*T-ox,p.py*T-oy,p.dir,Game.settings.avatar+(Coop.state?.trainer.cycling?'_bike':''),motion)});
   Coop.drawActors(actors,ctx,ox,oy);actors.sort((a,b)=>a.y-b.y).forEach(a=>a.draw());upper.forEach(draw=>draw());
   screen.restore();if(this.frames%15===0){this.hint();const mini=$('minimap');if(mini){mini.hidden=UI.opened;if(!mini.hidden)UI.drawLocal(mini);}}
  };

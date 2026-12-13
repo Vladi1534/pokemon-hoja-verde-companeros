@@ -18,6 +18,20 @@ var BattleReplay=(()=>{
   mon.fainted=mon.hp===0;mon.status=['psn','tox','brn','par','slp','frz'].includes(match[3])?match[3]:'';
   if(view.you&&(view.you.side===sideId||view.double&&sideId==='p3')){const own=view.you.team.find(p=>view.double?p.lane===sideId:p.active);if(own){own.hp=Math.min(own.maxHp,Math.max(0,view.you.events&&match[2]?Number(match[1]):Math.round(mon.hp*own.maxHp/100)));own.fainted=mon.fainted;own.status=mon.status;}}
  }
+ function reaction(kind,p){
+  const tag=p[3];
+  if(kind==='-status'||kind==='cant'&&['slp','frz','par','flinch'].includes(tag))return tag;
+  if(kind==='-boost'||kind==='-unboost')return kind==='-boost'?'up':'down';
+  if(kind==='-curestatus'||kind==='-end'&&tag==='confusion')return 'cure';
+  if(kind==='-heal')return 'heal';
+  if(kind==='-damage'){
+   const from=p.find(v=>v.startsWith('[from] '))?.slice(7);
+   return ['psn','brn','tox','confusion'].includes(from)?from:null;
+  }
+  if((kind==='-start'||kind==='-activate')&&tag==='confusion')return 'confusion';
+  if(kind==='-activate'&&/^move: (Protect|Detect)$/.test(tag))return 'shield';
+  return null;
+ }
  function frames(previous,next,translate){
   if(!previous||previous.id!==next.id||next.revision<=previous.revision)return [];
   const view=copy(previous),out=[];let messages=[];
@@ -26,6 +40,8 @@ var BattleReplay=(()=>{
   const push=(actor=null,delay=650,sfx=null,target=null)=>out.push({view:copy(view),messages:[...messages],actor,delay,sfx,target});
   const lines=freshLines(previous,next);for(let ix=0;ix<lines.length;ix++){const line=lines[ix];
    const p=line.split('|'),kind=p[1],id=sideOf(p[2]),text=translate(line);
+   const effect=reaction(kind,p);
+   const cue=effect&&id?{side:id,kind:effect}:null;
    if(kind==='turn'){view.turn=Number(p[2]);continue;}
    if(kind==='exp'){
     const mon=view.you?.team.find(m=>m.uid===p[3]);
@@ -61,17 +77,23 @@ var BattleReplay=(()=>{
    if(kind==='-damage'||kind==='-heal'){
     condition(view,id,p[3]);if(text)messages.push(text);
     if(!messages.length)messages=[kind==='-damage'?'El Pokémon recibe daño.':'El Pokémon recupera PS.'];
-    push(null,540,kind==='-damage'?null:'heal');continue;
+    push(null,540,kind==='-damage'?null:'heal');if(cue)out.at(-1).cue=cue;continue;
    }
    if(kind==='faint'){condition(view,id,'0 fnt');messages.push(text);push(null,700,'faint');continue;}
    if(kind==='-status'||kind==='-curestatus'){
     const mon=view.sides.find(s=>s.id===id)?.active[0];if(mon)mon.status=kind==='-status'?p[3]:'';
    }
-   if(text){messages.push(text);messages=messages.slice(-3);push(null,520);}
+   if(text||cue){
+    const name=(p[2]||'').replace(/^p[1-4][ab]: /,'');
+    const detail=cue?.kind==='confusion'?name+(kind==='-start'?' se ha confundido.':' sigue bajo los efectos de la confusión.'):
+     cue?.kind==='shield'?name+' se protege.':cue?.kind==='cure'?name+' se ha recuperado.':null;
+    if(text||detail)messages.push(text||detail);
+    messages=messages.slice(-3);push(null,520);if(cue)out.at(-1).cue=cue;
+   }
   }
   return out;
  }
- return {frames,freshLines};
+ return {frames,freshLines,reaction};
 })();
 if(typeof module==='object'&&module.exports)module.exports=BattleReplay;
 
@@ -90,6 +112,11 @@ if(typeof Coop!=='undefined')(()=>{
   const previousFrame=replay.frame||this.presentedBattle;step.view.revision='animation-'+(++replay.serial);replay.frame=step.view;if(step.sfx&&typeof Audio!=='undefined')Audio.effect(step.sfx);
   render.call(this,step.view,true);
   const el=$('coopBattle');if(!el){this.cancelPlayback();return;}
+  for(const side of step.view.sides){
+   const was=previousFrame?.sides?.find(s=>s.id===side.id)?.active?.[0];
+   if(was&&!was.fainted&&side.active[0]?.fainted&&/^p[1-4]$/.test(side.id))
+    el.querySelector('.coop-fighter[data-side="'+side.id+'"]')?.classList.add('just-fainted');
+  }
   if(typeof BattleStage!=='undefined')BattleStage.frame(step,previousFrame,el);
   el.classList.add('playing-turn');el.dataset.phase=step.actor?'attack-'+step.actor:'effect';if(step.sfx)el.dataset.effect=step.sfx;
   if(step.hit!==false&&step.moveCategory!=='Status'&&step.target&&step.target!==step.actor)el.querySelector(`[data-side="${step.target}"]`)?.classList.add('hurt');

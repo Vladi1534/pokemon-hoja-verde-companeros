@@ -37,6 +37,8 @@ if(typeof Coop!=='undefined')(()=>{
   el.className='coop-battle classic-battle '+(multi?'doubles':'singles');
   el.dataset.terrain=terrain;el.dataset.wild=String(['wild','ghost'].includes(b.encounter));el.dataset.safari=String(!!b.safari);
   const count={ally:0,enemy:0};
+  const airborne=new Set([12,15,16,17,18,21,22,41,42,49,81,82,92,93,109,110,142,144,145,146,149,151,166,169,176,178,187,188,189,193,198,200,201,207,226,227,249,250,251]);
+  const stance=(p,hp)=>p.fainted?'out':p.status==='frz'?'frozen':p.status==='slp'?'asleep':hp<=20?'tired':airborne.has(p.id)?'flying':'ready';
   const fighters=b.sides.slice().sort((a,c)=>Number(ours(a))-Number(ours(c))).map(s=>s.active.map(p=>{
    const ally=ours(s),side=ally?'ally':'enemy',slot=count[side]++,active=b.double?you?.team.find(m=>m.lane===s.id):you?.side===s.id?you.team.find(m=>m.active):null;
    const mine=active?{...this.state.trainer?.party.find(m=>m.uid===active.uid),...active}:null;
@@ -48,7 +50,7 @@ if(typeof Coop!=='undefined')(()=>{
    const pad=bounds?(96-bounds[3])/96*100:0;
    const scale=bounds?96/Math.max(1,bounds[3]-bounds[1]):1;
    if(mine)mine.hp=Math.max(0,Math.min(mine.maxHp,mine.hp));const hp=Math.max(0,Math.min(100,mine?Math.ceil(mine.hp/mine.maxHp*100):p.hp));
-   if(b.safari&&ally)return '';return `<div data-side="${s.id}" class="coop-fighter ${side} slot-${slot} ${p.fainted?'fainted':''}">
+   if(b.safari&&ally)return '';return `<div data-side="${s.id}" data-stance="${stance(p,hp)}" class="coop-fighter ${side} slot-${slot} ${p.fainted?'fainted':''}">
     <div class="battle-platform"></div><img class="battle-sprite" style="--sprite-pad:${pad}%;--sprite-scale:${scale}" src="${pic}" ${cloned?`data-clone-source="${esc(source)}" data-clone-species="${p.id}"`:""} alt="${esc(p.name)} ${ally?'de espaldas':'rival'}">
     <section class="coop-fighter-card" aria-label="${esc(p.name)}: ${mine?mine.hp+' de '+mine.maxHp:hp+'%'} PS">
      <div class="classic-name"><b>${esc(p.name)}${gender(mon)}</b><span>Nv. ${mon.level||p.level}</span></div>

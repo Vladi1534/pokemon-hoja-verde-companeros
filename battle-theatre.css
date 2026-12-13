@@ -12,3 +12,27 @@
 @media(prefers-reduced-motion:reduce){.coop-battle.classic-battle[data-theatre-terrain] .battle-sprite{animation:none!important}}
 
 .coop-battle.classic-battle.singles[data-theatre-terrain] .coop-fighter.ally .battle-platform{width:57%;left:-4%}
+
+/* Use the floor line as pivot. Keep UI cards stationary during every pose. */
+@media (prefers-reduced-motion:no-preference) {
+ .coop-battle.classic-battle:not(.trainer-intro):not([data-theatre-capture]):not([data-theatre-move]) .coop-fighter:not(.fainted) .battle-sprite{
+  transform-origin:50% calc(100% - var(--sprite-pad,0%));
+  animation:var(--stance-name,kanto-ready) var(--stance-period,2.3s) steps(12,end) var(--stance-delay,-.14s) infinite;
+ }
+ .coop-fighter[data-side=p2]{--stance-delay:-.94s}
+ .coop-fighter[data-side=p3]{--stance-delay:-1.5s}
+ .coop-fighter[data-side=p4]{--stance-delay:-.5s}
+ .coop-fighter[data-stance=flying]{--stance-name:kanto-flight;--stance-period:1.55s}
+ .coop-fighter[data-stance=tired]{--stance-name:kanto-tired;--stance-period:2.7s}
+ .coop-fighter[data-stance=asleep]{--stance-name:kanto-doze;--stance-period:3.35s}
+ .coop-fighter[data-stance=frozen]{--stance-name:none}
+ .classic-battle .coop-fighter[data-stance=frozen] .battle-sprite{filter:brightness(1.09) saturate(.55) drop-shadow(1px 2px 0 #7dddfc)}
+ .classic-battle .coop-fighter.fainted[data-stance=out] .battle-sprite{opacity:0;animation:none}
+ .classic-battle .coop-fighter.fainted[data-stance=out].just-fainted .battle-sprite{animation:kanto-retire .42s steps(10,end) both}
+}
+@keyframes kanto-ready{0%,50%,100%{transform:none}22%{transform:translateY(-1px)}74%{transform:translateY(-3px)}84%{transform:translateY(0)}90%{transform:translateY(-1px)}}
+@keyframes kanto-flight{0%,100%{transform:translateY(-1%)}40%{transform:translateY(-6%)}72%{transform:translateY(-2.5%)}}
+@keyframes kanto-tired{0%,55%,100%{transform:translateY(1%)}15%,38%{transform:translateY(-.8%)}29%{transform:translateY(.7%)}}
+@keyframes kanto-doze{0%,100%{transform:translateY(1.4%)}64%{transform:translateY(-.4%)}}
+@keyframes kanto-retire{0%{opacity:1;transform:none}35%{opacity:.75;transform:translateY(5%)}100%{opacity:0;transform:translateY(19%)}}
+
