@@ -1,3 +1,4 @@
+import {solidPillar} from './flight-pillars.mjs';
 import {conveyorStep} from './conveyors.mjs';
 import {icefallStep} from './icefall.mjs';
 import {seafoamStep,seafoamTransition} from './seafoam.mjs';
@@ -12,7 +13,7 @@ const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 function pickupAt(map,x,y,state) {
  return map.items?.find(i=>!i.hidden&&i.x===x&&i.y===y&&!state?.collected?.[i.id]&&!state?.rewards?.[i.id]);
 }
-export function walkable(map,x,y,state){const m=world.maps[map],t=state&&m?.native?nativeCell(m,x,y,state).grid:m?.grid[y]?.[x];return t!==undefined&&![2,3,7,10].includes(t)&&!pickupAt(m,x,y,state)&&(!state||!(m.blockers||[]).some(b=>b.x===x&&b.y===y&&!state.progress[b.id]&&!state.sharedGates?.[b.id]))&&!m.npcs.some(n=>!n.staticObject&&n.x===x&&n.y===y&&!(state&&n.hideWhen&&done(state,n.hideWhen)))&&!m.signs.some(n=>n.x===x&&n.y===y);}
+export function walkable(map,x,y,state){const m=world.maps[map],t=state&&m?.native?nativeCell(m,x,y,state).grid:m?.grid[y]?.[x];return t!==undefined&&![2,3,7,10].includes(t)&&!solidPillar(map,x,y)&&!pickupAt(m,x,y,state)&&(!state||!(m.blockers||[]).some(b=>b.x===x&&b.y===y&&!state.progress[b.id]&&!state.sharedGates?.[b.id]))&&!m.npcs.some(n=>!n.staticObject&&n.x===x&&n.y===y&&!(state&&n.hideWhen&&done(state,n.hideWhen)))&&!m.signs.some(n=>n.x===x&&n.y===y);}
 export function puzzleStones(m,f){return m.stonePuzzle.stones.map(([x,y],i)=>{const v=f['tanoby_stone_'+i];return v===undefined?[x,y]:[v%256,Math.floor(v/256)];});}
 export function nativeStep(p,dir,state={progress:{}}){
  const m=world.maps[p.map],[dx,dy]=dirs[dir];let x=p.x+dx,y=p.y+dy;
@@ -28,7 +29,7 @@ export function nativeStep(p,dir,state={progress:{}}){
  let warp=[...m.doors,...m.portals].find(w=>w.x===x&&w.y===y&&(!w.dir||w.dir===dir));
  const ledge=m.native.behavior[y]?.[x];
  if(!warp&&ledge>=0x38&&ledge<=0x3f){const required={56:'right',57:'left',58:'up',59:'down',60:'up',61:'up',62:'down',63:'down'}[ledge];if(dir!==required)return moving;x+=dx;y+=dy;warp=[...m.doors,...m.portals].find(w=>w.x===x&&w.y===y&&(!w.dir||w.dir===dir));}
- if(pickupAt(m,x,y,state)||m.npcs.some(n=>n.groundModel&&n.x===x&&n.y===y&&!(n.hideWhen&&done(state,n.hideWhen))))return moving;
+ if(solidPillar(p.map,x,y)||pickupAt(m,x,y,state)||m.npcs.some(n=>n.groundModel&&n.x===x&&n.y===y&&!(n.hideWhen&&done(state,n.hideWhen))))return moving;
  const rock=m.smashRocks?.find(r=>r.x===x&&r.y===y&&!state.progress[r.id]);if(rock)return {...moving,notice:'Una roca agrietada corta el paso. Examínala con A.'};
  if(m.stonePuzzle&&!state.progress.tanoby_unlocked){const stones=puzzleStones(m,state.progress),i=stones.findIndex(([a,b])=>a===x&&b===y);if(i>=0){const tx=x+dx,ty=y+dy,t=m.grid[ty]?.[tx];if(!done(state,'strength_use')||state.fieldMoves&&fieldReason(state.progress,state.fieldMoves,'strength')||t===undefined||[2,3,7,8,10].includes(t)||stones.some(([a,b])=>a===tx&&b===ty))return moving;
    return {...moving,x,y,fx:p.x,fy:p.y,fdir:dir,pushStone:{i,tx,ty}};}}

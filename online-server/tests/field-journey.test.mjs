@@ -66,3 +66,95 @@ b.box.push(createMon(143,30,b.id));assert.equal(boxLayout(b)[b.box.at(-1).uid],0
 assert.deepEqual(new LocalGame(pc.portable()).member.boxSlots,b.boxSlots);
 storePokemon(b,{mode:'withdraw',mon:a.uid},()=>{});assert(!Object.hasOwn(b.boxSlots,a.uid));assert.equal(b.boxSlots[c.uid],32);
 console.log('PASS stable six-box slots, swap, withdraw, capture allocation and portable save');
+
+import {solidPillar,rememberSighting} from '../server/flight-pillars.mjs';
+import {prepareRoamer} from '../server/roamer.mjs';
+function traveler(){
+ const game=profile('Ala'),m=game.member;
+ m.party.push(createMon(18,59,m.id,{moves:[{id:19,pp:15}]}));
+ Object.assign(m.progress,{fly:true,badge3:true,delivery:true,badge4:true,badge5:true,surf_lesson:true,strength:true,badge7:true});
+ recordVisit(m.progress,world,'pewter');recordVisit(m.progress,world,'oneisland');
+ return game;
+}
+function placePillar(game,map,x,y){
+ Object.assign(game.member.position,{map,x,y,dir:'up',fx:x,fy:y});
+ return game.state().trainer.flight;
+}
+{
+ const game=traveler(),plan=placePillar(game,'frlg_01_101',9,7),p=plan.pillar;
+ assert(p.near&&!p.marked);assert.match(plan.reason,/Marca/);
+ assert.throws(()=>game.dispatch({action:'fly',destination:'pewter'}),/Marca/);
+ assert.throws(()=>game.dispatch({action:'mark_pillar',pillar:'pillar_frlg_01_95'}),/Acércate/);
+ const mark={action:'mark_pillar',pillar:p.id,requestId:crypto.randomUUID()};
+ assert(game.dispatch(mark).trainer.flight.atPillar);assert.equal(game.dispatch(mark).trainer.flight.pillars.length,1);
+ const reopened=new LocalGame(null,JSON.parse(JSON.stringify(game.snapshot())));
+ assert(reopened.state().trainer.flight.atPillar);
+ assert.throws(()=>reopened.dispatch({action:'fly',destination:'cinnabar'}),/Visita/);
+ const seq=reopened.member.position.seq;
+ reopened.dispatch({action:'fly',destination:'pewter'});
+ assert.equal(reopened.member.position.map,'pewter');assert.equal(reopened.member.position.seq,seq);
+ assert.throws(()=>reopened.dispatch({action:'fly',destination:'oneisland'}),/archipiélago/);
+ const street={...reopened.member.position};
+ placePillar(reopened,'pewter_shop',2,4);
+ reopened.dispatch({action:'buy',item:'ball',qty:2});
+ assert.throws(()=>reopened.dispatch({action:'fly',destination:p.id}),/aire libre/);
+ reopened.member.position=street;
+ const after=new LocalGame(reopened.portable());
+ after.dispatch({action:'fly',destination:p.id});
+ assert.equal(after.member.bag.ball,2);assert.equal(after.member.position.map,p.map);
+ assert.deepEqual([after.member.position.x,after.member.position.y,after.member.position.dir],[9,7,'up']);
+ assert(!after.member.progress.legend_caught_146);
+ assert.equal(after.dispatch({action:'propose',kind:'coop',npc:'legend_146'}).battle.title,'Moltres');
+ assert.throws(()=>after.dispatch({action:'fly',destination:'pewter'}),/combate/);
+ assert.throws(()=>after.dispatch(mark),/combate/);
+ console.log('PASS saved beside Moltres without balls, mark, reload, fly to Pewter, buy, exit, import, return and start the original encounter');
+}
+{
+ const g=traveler(),m=g.member,guest=traveler().member;
+ const room={...g.row.state,members:[m,guest]};
+ const p=placePillar(g,'frlg_01_101',9,7).pillar;
+ Object.assign(guest.position,m.position);
+ pureAction(room,m,{action:'mark_pillar',pillar:p.id},Date.now());
+ assert(!flightPlan(guest,world,guest.progress).atPillar);
+ assert.throws(()=>pureAction(room,guest,{action:'fly',destination:'pewter'},Date.now()),/Marca/);
+ placePillar(g,p.map,9,10);
+ assert.throws(()=>g.dispatch({action:'mark_pillar',pillar:p.id}),/Acércate/);
+ assert.throws(()=>g.dispatch({action:'fly',destination:'pewter'}),/aire libre/);
+ placePillar(g,p.map,9,7);m.progress.badge3=false;
+ assert.match(g.state().trainer.flight.reason,/Trueno/);m.progress.badge3=true;
+ m.party.at(-1).hp=0;assert.throws(()=>g.dispatch({action:'fly',destination:'pewter'}),/con PS/);
+ console.log('PASS pillar range, personal ownership, badge and conscious Fly user');
+}
+{
+ const game=traveler();
+ for(const [map,x,y,dir] of [['frlg_01_101',9,7,'up'],['frlg_01_87',9,3,'up'],['frlg_01_95',5,12,'up'],['frlg_01_74',7,13,'up'],['clone_arena',8,3,'left']]){
+  const {pillar:p}=placePillar(game,map,x,y);assert(p.near);assert(solidPillar(map,p.px,p.py));
+  const state=campaignFor(game.row.state,game.member);
+  const from={...game.member.position,x:p.px-1,y:p.py};
+  assert.equal(nativeStep(from,'right',state).x,from.x);
+  const npc=world.maps[map].npcs.find(n=>n.id==='clone_mewtwo'||n.data?.key==='legendary');
+  assert.equal(Math.abs(npc.x-x)+Math.abs(npc.y-y),1);
+  game.dispatch({action:'mark_pillar',pillar:p.id});
+  game.dispatch({action:'fly',destination:'oneisland'});
+  game.dispatch({action:'fly',destination:p.id});
+  const {fx,fy}=game.member.position;
+  assert((fx!==x||fy!==y)&&!solidPillar(map,fx,fy));
+  assert(![2,3,7,10].includes(world.maps[map].grid[fy][fx]));
+  const a=new LocalGame(game.portable()).member.position;
+  assert.deepEqual([a.map,a.x,a.y,a.dir],[map,x,y,dir]);
+ }
+ assert.equal(game.state().trainer.flight.pillars.length,5);
+ console.log('PASS collision, return, safe landing and save validation at all five stationary sites');
+}
+{
+ const game=traveler(),m=game.member;
+ m.progress.network_repaired=true;prepareRoamer(m,world,m.progress);m.roamer.seen=true;
+ const map=world.maps[m.roamer.map],y=map.native.encounter.findIndex(row=>row.includes(1)),x=map.native.encounter[y].indexOf(1);
+ placePillar(game,map.id,x,y);rememberSighting(m,world);
+ const p=game.state().trainer.flight.pillar;assert(p.roaming&&p.near);const uid=m.roamer.mon.uid;
+ game.dispatch({action:'mark_pillar',pillar:p.id});game.dispatch({action:'fly',destination:'pewter'});
+ const restored=new LocalGame(game.portable());restored.dispatch({action:'fly',destination:p.id});
+ const a=restored.member;assert.deepEqual([a.position.map,a.position.x,a.position.y],[map.id,x,y]);
+ assert.equal(a.roamer.mon.uid,uid);assert(!a.progress.roamer_caught);
+ console.log('PASS roaming encounter remembers its grass tile without relocating or recreating the individual');
+}

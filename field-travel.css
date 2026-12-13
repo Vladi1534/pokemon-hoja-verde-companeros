@@ -1,1 +1,26 @@
+#pillarAction{position:absolute;z-index:5;left:50%;bottom:max(12%,55px);transform:translateX(-50%);border:2px solid #ffe19a;box-shadow:0 0 0 2px #172f4a,0 3px 0 2px #13223699;background:#183952f5;color:#fff1bf;border-radius:6px;padding:9px 14px;white-space:nowrap;font-size:13px;font-weight:700;touch-action:manipulation}
+#pillarAction:hover,#pillarAction:focus-visible{background:#23587b;color:white}
+.online-battle #pillarAction,#screen:has(#dialog:not([hidden])) #pillarAction{display:none}
+#modal .air-tabs{display:flex;gap:5px;margin:8px 0}
+#modal .air-tabs button,#modal .air-pillars button,#airSection{font:inherit;font-size:13px;border:2px solid #658f9c;background:#e7efdf;color:#294457;box-shadow:none;border-radius:5px;min-height:34px;padding:6px 10px}
+#modal .air-tabs button{flex:1}
+#modal .air-tabs button[aria-pressed=true]{color:#fffce1;background:#245775;border-color:#173d57}
+#airMark,#airSection{width:100%;margin-top:4px}
+#modal .air-pillars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:min(38vh,250px);overflow:auto;margin:10px 0}
+#modal .air-pillars button{display:flex;align-items:center;text-align:left;gap:12px;min-height:55px;padding:8px 12px}
+#modal .air-pillars button:only-child{grid-column:1/-1}
+#modal .air-pillars button[aria-pressed=true]{border-color:#88572f;background:#ffe995;color:#213248}
+.air-pillars b,.air-pillars small{display:block;line-height:1.3}
+.air-pillars small{margin-top:2px;font-size:11px}
+.air-pillars i{flex:none;width:12px;height:12px;background:#42d2ab;transform:rotate(45deg);border:2px solid #27394f;box-shadow:inset 2px 2px #fff8,0 0 0 2px #fff9ce}
+.air-pillars i.gem-144{background:#53ceff}.air-pillars i.gem-145{background:#ffc539}.air-pillars i.gem-146{background:#fa633e}.air-pillars i.gem-150{background:#ad80e8}
+@media(max-width:700px){
+ #pillarAction{bottom:74px;font-size:11px;padding:8px 12px;min-height:36px}
+ #modal .air-body{grid-template-columns:minmax(0,1fr) minmax(110px,38%)}
+ #modal .air-stops button{padding:5px 3px;min-height:27px}
+ #modal .air-tabs button,#airSection{font-size:11px;min-height:32px;padding:5px}
+ #modal .air-pillars{grid-template-columns:1fr;max-height:29vh}
+ #modal .air-pillars button{padding:6px 12px;min-height:40px;font-size:12px}
+ #modal .air-pillars small{font-size:10px}
+}
 .air-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,32%);gap:8px;margin-block:10px}.air-chart{position:relative;aspect-ratio:200/128;align-self:center;background:#74c8d9;border:3px solid #365674;border-radius:6px;overflow:hidden;box-shadow:0 2px #18344e}.air-land{display:block;width:100%;height:100%;image-rendering:pixelated}#modal button.air-pin{position:absolute;translate:-50% -50%;min-width:0;min-height:0;width:7%;height:10%;border:0;background:none;padding:0;box-shadow:none;display:grid;place-items:center}.air-pin i{display:block;width:46%;height:55%;border:1px solid #19476a;background:#73849a;box-shadow:inset 0 0 0 1px #e1efda}.air-pin.known i{background:#f47b53}.air-pin.pointing i{outline:2px solid #152537;outline-offset:2px;border-color:white;background:#fff685}.air-stops{display:flex;flex-direction:column;gap:2px;max-height:240px;overflow:auto;border:2px solid #658f9c;background:#f4f2d3;border-radius:4px;padding:4px}#modal .air-stops button{border:0;background:transparent;text-align:left;color:#314657;box-shadow:none;padding:4px 6px;min-height:26px;font-size:12px;line-height:1.2}#modal .air-stops button[aria-pressed=true]{background:#ffe995;color:#1b3547}.air-ticket,.air-bottom{display:flex;align-items:center;justify-content:space-between;gap:6px}.air-ticket{border:3px double #2c627b;border-radius:6px;padding:10px;background:#fffde6;color:#243b4c}.air-ticket small,.air-guide-list small{display:block;font-size:9px;font-weight:800;letter-spacing:.13em;color:#476777}.air-ticket strong,.air-guide-list b{display:block;font-size:18px}.air-ticket p,.air-guide-list p{font-size:12px;line-height:1.45;margin:3px 0}.air-ticket button{white-space:nowrap}.air-bottom{margin-top:7px;font-size:11px}.air-guide-list{display:grid;gap:6px;max-height:60vh;overflow:auto}.air-guide-list article{display:flex;align-items:center;gap:10px;background:#edf4df;border:2px solid #679783;border-radius:5px;padding:7px;color:#213c48}.air-guide-list img{width:55px;height:55px;object-fit:contain;image-rendering:pixelated}#airArrival{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);z-index:6;background:#223c50;color:#ffffe5;padding:6px 16px;border:2px solid #d8eab7;border-radius:5px;pointer-events:none;animation:airArrival 1.5s ease-out both}#screen.dark-tunnel:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 19%,#1420394a 72%,#0e142b8a);z-index:1}@keyframes airArrival{0%{opacity:0}18%,82%{opacity:1}100%{opacity:0}}@media(max-width:700px){.air-body{grid-template-columns:minmax(0,1fr) 31%;gap:3px;margin-block:5px}.air-stops{max-height:135px;padding:1px}#modal .air-stops button{font-size:10px;min-height:22px;padding:3px}.air-ticket{padding:5px}.air-ticket strong{font-size:14px}.air-ticket p,.air-bottom{font-size:10px}.air-guide-list{max-height:40vh}}

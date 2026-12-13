@@ -54,6 +54,8 @@
    if(behindDesk)ctx.restore();
    if(pose?.notice){ctx.save();ctx.fillStyle='#1a283a';ctx.fillRect(sx+8,sy-25,17,20);ctx.fillStyle='#fff8da';ctx.fillRect(sx+10,sy-23,13,16);ctx.fillRect(sx+13,sy-7,5,3);ctx.fillStyle='#cb403e';ctx.fillRect(sx+15,sy-21,3,8);ctx.fillRect(sx+15,sy-11,3,3);ctx.restore();}
   }});}
+  const pillar=FieldTravel.current();
+  if(pillar)actors.push({y:pillar.py*T+(pillar.roaming?0:29),draw:()=>LegendaryPillars.draw(ctx,pillar,pillar.px*T-ox,pillar.py*T-oy,T,Game.time)});
   const drawStone=(x,y)=>actors.push({y:y*T+29,draw:()=>{if(!model(ctx,'cave-stalagmite',(x+.5)*T-ox,(y+1)*T-oy,T*.92)){this.ellipse(ctx,(x+.5)*T-ox,(y+.61)*T-oy,T*.4,T*.29,'#796e70');}}});
   for(const stone of m.smashRocks||[])if(!Game.flags[stone.id])drawStone(stone.x,stone.y);
   if(m.seafoam)PersonalEngine.seafoamStones(m,Game.flags).forEach(({x,y})=>drawStone(x,y));

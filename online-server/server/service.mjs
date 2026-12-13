@@ -1,5 +1,6 @@
 import {prepareRoamer,moveRoamer,roamingEncounter} from './roamer.mjs';
 import {hallAction,hallView} from './hall-of-fame.mjs';
+import {markPillar,rememberSighting} from './flight-pillars.mjs';
 import {prepareField,performFlight,flightPlan,fieldMoveIds,fieldReason} from './field-moves.mjs';
 import {recordVisit} from './field-records.mjs';
 import {boxLayout,storePokemon} from './box-storage.mjs';
@@ -72,7 +73,7 @@ function tickBattles(s,now){if(!s.personal)return timeout(s,now);stashBattle(s);
 
 function endSafari(m,f,notice){delete f.safari_pass;delete f.safari_steps;delete f.safari_balls;const gate=world.maps.frlg_11_00;m.position={...m.position,map:gate.id,...gate.arrival,fx:gate.arrival.x,fy:gate.arrival.y,dir:'down',notice};m.travelGrace=3;delete m.spotted;}
 function startWild(s,m,map,method,now){
- const roaming=roamingEncounter(m,world,campaignFor(s,m).progress,map,method);if(roaming){newBattle(s,{kind:'coop',players:[m.id],encounter:roaming},now);return;}
+ const roaming=roamingEncounter(m,world,campaignFor(s,m).progress,map,method);if(roaming){rememberSighting(m,world);newBattle(s,{kind:'coop',players:[m.id],encounter:roaming},now);return;}
  const {id,level,form}=encounterSlot(map,method);
  if(safariMap(map)){const f=campaignFor(s,m).progress;if(!f.safari_pass){f.safari_pass=true;f.safari_balls=30;f.safari_steps=600;}}
  newBattle(s,{kind:'coop',players:[m.id],encounter:{kind:'wild',name:species(id).name+' salvaje',team:[[id,level]],form,method,habitat:habitatName(map,method),safari:safariMap(map),fleeRate:map.safariRates?.[id]}},now);
@@ -151,6 +152,10 @@ function campaignAction(s,me,v,now){const ctx=campaignFor(s,me),p=me.position,bu
  if(v.action==='concede'){concede(s,me,now);return '';}
  if(inBattle(s,me))fail('Termina el combate antes de continuar.');
  const hallResult=hallAction(ctx,me,world,v.action);if(hallResult!==undefined){recordVisit(ctx.progress,world,me.position.map);return hallResult;}
+ if(v.action==='mark_pillar'){
+  if(me.spotted||s.proposal?.players?.includes(me.id))fail('Termina primero el encuentro pendiente.');
+  return markPillar(me,world,v.pillar);
+ }
  if(v.action==='fly'||v.action==='light_cave'){if(me.spotted||s.proposal?.players?.includes(me.id))fail('Termina primero el encuentro pendiente.');if(v.action==='fly'){const result=performFlight(ctx,me,world,v.destination);moveRoamer(me,world,ctx.progress);return result;}const why=fieldReason(ctx.progress,fieldMoveIds(me),'flash');if(why)fail(why);if(!world.maps[p.map].native?.name.startsWith('RockTunnel_'))fail('Aquí hay luz suficiente.');ctx.progress.rock_tunnel_lit=true;return '¡Destello iluminó el Túnel Roca!';}
  if(v.action==='smash'){if(me.spotted||s.proposal)fail('Termina primero el encuentro pendiente.');const map=world.maps[p.map],r=map.smashRocks?.find(r=>r.id===v.rock);
   if(!r||Math.abs(p.x-r.x)+Math.abs(p.y-r.y)!==1||ctx.progress[r.id])fail('Acércate a una roca agrietada.');if(!ctx.progress.rock_smash||!ctx.progress.badge6)fail('Necesitas la MO06 del Balneario Ascuas y la Medalla Pantano.');const why=fieldReason(ctx.progress,fieldMoveIds(me),'rock_smash');if(why)fail(why);ctx.progress[r.id]=true;
