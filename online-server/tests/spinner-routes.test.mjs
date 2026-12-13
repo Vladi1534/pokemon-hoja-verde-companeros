@@ -2,14 +2,24 @@
 import fs from 'node:fs';import {pathToFileURL}from'node:url';import assert from'node:assert/strict';import test from'node:test';
 const server=process.env.KANTO_ROOT?pathToFileURL(process.env.KANTO_ROOT+'/online-server/server/'):new URL('../server/',import.meta.url);
 const {world,challengeBlock}=await import(new URL('campaign.mjs',server));
+const {explore}=await import(new URL('exploration.mjs',server));
 const {nativeStep}=await import(new URL('navigation.mjs',server));
 const {nativeCell}=await import(new URL('native-state.mjs',server));
 const f=JSON.parse(fs.readFileSync(new URL('./fixtures/spinner-routes.json',import.meta.url)));
 const at=p=>[p.map,p.x,p.y];
 function replay(leg,progress){
+ const member={rewards:{},bag:{}},state={progress,fieldMoves:[15,57,70],collected:member.rewards};
  let p=leg.start;const expected=new Map(leg.spins.map(s=>[s.input,s.trace.at(-1)]));
  for(const [index,d]of leg.directions.entries()){
-  p=nativeStep(p,d,{progress,fieldMoves:[15,57,70]});
+  // These routes cross a Moon Stone and an Upgrade on ordinary floor.
+  // Pick them up from the adjacent tile before continuing the recorded path.
+  const [dx,dy]=({up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]})[d];
+  const item=world.maps[p.map].items.find(i=>!i.hidden&&!member.rewards[i.id]&&i.x===p.x+dx&&i.y===p.y+dy);
+  if(item){
+   assert.deepEqual(at(nativeStep(p,d,state)),at(p));
+   explore(state,member,p,item.id);assert.equal(member.bag[item.key],item.qty);
+  }
+  p=nativeStep(p,d,state);
   const end=expected.get(index);if(end)assert.deepEqual([p.x,p.y],[end.x,end.y],'The complete spin must end at the reference stop, not at the first arrow');
  }
  assert.deepEqual(at(p),at(leg.end));return p;

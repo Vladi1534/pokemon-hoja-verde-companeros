@@ -1,4 +1,4 @@
-const CACHE='kanto-personal-3.4.0-dobles1';
+const CACHE='kanto-personal-3.4.0-campo1';
 const ROOT=new URL('./',self.location).href;
 const ENTRY=new URL('play.html',ROOT).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{

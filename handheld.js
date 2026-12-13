@@ -4,6 +4,7 @@ const Handheld={
  init(){
   this.media=matchMedia('(max-width:760px), (max-width:950px) and (max-height:520px)');this.media.addEventListener('change',()=>this.layout());
   this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe($('screen'));
+  window.addEventListener('resize',()=>this.resize());
   this.layout();
   const button=document.createElement('button');button.id='handheldAlert';button.hidden=true;button.onclick=()=>this.social();$('screen').append(button);
   const side=Coop.side;Coop.side=function(){side.call(this);Handheld.refresh();};
@@ -11,7 +12,21 @@ const Handheld={
   document.addEventListener('click',e=>{const action=e.target.closest('[data-action]')?.dataset.action;if(action==='start')this.menu();if(action==='select')this.map();});
  },
  layout(){this.mobile=this.media.matches;document.body.classList.toggle('handheld',this.mobile);(this.mobile?$('screen'):document.body).append($('modalShade'));this.resize();},
- resize(){const box=$('screen'),w=this.mobile?Math.round(box.clientWidth*2):768,h=this.mobile?Math.round(box.clientHeight*2):480;if(w>0&&h>0&&(canvas.width!==w||canvas.height!==h)){canvas.width=w;canvas.height=h;ctx.imageSmoothingEnabled=false;}},
+ resize(){
+  const box=$('screen'),w=box.clientWidth,h=box.clientHeight;
+  if(!w||!h)return;
+  // The field of view is independent of the density of the display.
+  // Each 16 px tile covers exactly 32, 64 or 96 backing pixels.
+  const width=this.mobile?Math.round(w/.85):614,height=this.mobile?Math.round(h/.85):384;
+  const ratio=window.devicePixelRatio||1;
+  const scale=Math.max(1,Math.min(3,Math.floor(Math.sqrt(3000000/(width*height))),Math.max(2,Math.ceil(Math.max(w/width,h/height)*ratio))));
+  this.view={width,height,scale};
+  if(canvas.width!==width*scale||canvas.height!==height*scale){
+   canvas.width=width*scale;canvas.height=height*scale;ctx.imageSmoothingEnabled=false;
+  }
+  // A single final sample by the compositor evens out fractional CSS pixels.
+  canvas.style.imageRendering='auto';
+ },
  refresh(){
   const alert=$('handheldAlert');if(!alert)return;const p=Coop.state?.proposal,invited=p&&p.players.includes(Coop.state.me)&&!p.accepted.includes(Coop.state.me);
   const social=typeof Friends!=='undefined'?(Friends.invitations().length+(Friends.data?.friends||[]).filter(f=>f.status==='incoming').length):0;

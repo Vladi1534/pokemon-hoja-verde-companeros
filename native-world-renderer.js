@@ -1,24 +1,23 @@
 /* FRLG map layers and HG artwork share one authoritative 16-unit tile grid. */
 (()=>{
- const prior=Renderer.world,screen=ctx,images=new Map();let stage;
- // Tile crops always land on integer stage pixels. Upscaling a fully composed
- // frame once prevents the atlas neighbour from bleeding into fractional edges.
- function viewport(w,h){
-  if(!stage)stage=document.createElement('canvas');const sw=Math.ceil(w),sh=Math.ceil(h);
-  if(stage.width!==sw)stage.width=sw;if(stage.height!==sh)stage.height=sh;
-  const g=stage.getContext('2d');g.imageSmoothingEnabled=false;return g;
+ const prior=Renderer.world,screen=ctx,images=new Map();
+ // Composite tiles and actors directly at an integer scale. Never rescale a
+ // half-size frame on its way to the display. Restore the context for overlays.
+ function viewport(scale){
+  screen.save();screen.setTransform(scale,0,0,scale,0,0);
+  screen.imageSmoothingEnabled=false;
+  return screen;
  }
- function present(screen,zoom){screen.save();screen.imageSmoothingEnabled=false;screen.drawImage(stage,0,0,stage.width*zoom,stage.height*zoom);screen.restore();}
  const image=path=>{if(!images.has(path)){const im=new Image();im.src='./'+path;images.set(path,im);}const im=images.get(path);return im.complete&&im.naturalWidth?im:null;};
  function texture(c,key,x,y,px,py){const atlas=image('environment/environment-atlas.png'),r=HG_ENV.textures[key];if(!atlas||!r)return false;const sx=r[0]+((x*16)%r[2]+r[2])%r[2],sy=r[1]+((y*16)%r[3]+r[3])%r[3];c.drawImage(atlas,sx,sy,16,16,px,py,T,T);return true;}
  function model(c,key,x,y,width){const meta=HG_LANDMARKS[key],f=meta&&HGModels.preview(meta);if(!f)return false;const natural=T/16/(f.nativePixelsPerUnit||meta.preview?.scale||8),scale=width?Math.min(natural,width/f.image.width):natural;c.drawImage(f.image,Math.round(x-f.anchorX*scale),Math.round(y-f.anchorY*scale),Math.round(f.image.width*scale),Math.round(f.image.height*scale));return true;}
  Renderer.world=function(){
   const m=Game.map;if(!m.native)return prior.call(this);
-  const zoom=typeof Handheld!=='undefined'&&Handheld.mobile?1.7:1.25,VW=canvas.width/zoom,VH=canvas.height/zoom,p=Game.player;
+  const {width:VW,height:VH,scale}=Handheld.view||{width:canvas.width,height:canvas.height,scale:1},p=Game.player;
   const maxX=m.w*T-VW,maxY=m.h*T-VH,ox=Math.round(maxX<0?maxX/2:Math.max(0,Math.min(maxX,p.px*T+T/2-VW/2))),oy=Math.round(maxY<0?maxY/2:Math.max(0,Math.min(maxY,p.py*T+T/2-VH/2)));
-  this.camera={x:ox,y:oy};const ctx=viewport(VW,VH);ctx.fillStyle=m.dungeon?'#171b25':m.inside?'#20354b':'#457b56';ctx.fillRect(0,0,stage.width,stage.height);
+  this.camera={x:ox,y:oy};const ctx=viewport(scale);ctx.fillStyle=m.dungeon?'#171b25':m.inside?'#20354b':'#457b56';ctx.fillRect(0,0,VW,VH);
   const under=image('native-maps/'+m.native.tileset+'.under.png'),over=image('native-maps/'+m.native.tileset+'.over.png');
-  if(!under||!over){ctx.fillStyle='#f4f1d7';ctx.font='14px sans-serif';ctx.fillText('Preparando '+m.name+'…',24,VH/2);present(screen,zoom);return;}
+  if(!under||!over){ctx.fillStyle='#f4f1d7';ctx.font='14px sans-serif';ctx.fillText('Preparando '+m.name+'…',24,VH/2);screen.restore();return;}
   const x0=Math.max(0,Math.floor(ox/T)-4),x1=Math.min(m.w,Math.ceil((ox+VW)/T)+4),y0=Math.max(0,Math.floor(oy/T)-6),y1=Math.min(m.h,Math.ceil((oy+VH)/T)+5),upper=[],actors=[];
   const changes=PersonalEngine.nativeTiles(m.id,{progress:Game.flags,league:Coop.state?.journal?.leagueRound||0});
   const forest=m.kind==='forest'||/Forest/.test(m.native.name),cave=m.dungeon,region=HG_ENV.regions[cave?'cave':forest?'forest':'kanto'];
@@ -61,7 +60,7 @@
   if(Game.lead)actors.push({y:Game.follower.py*T+30,draw:()=>this.follow(ctx,Game.follower.px*T-ox,Game.follower.py*T-oy,Game.follower.dir,!!Game.anim)});
   actors.push({y:p.py*T+31,draw:()=>this.person(ctx,p.px*T-ox,p.py*T-oy,p.dir,Game.settings.avatar+(Coop.state?.trainer.cycling?'_bike':''),!!Game.anim)});
   Coop.drawActors(actors,ctx,ox,oy);actors.sort((a,b)=>a.y-b.y).forEach(a=>a.draw());upper.forEach(draw=>draw());
-  present(screen,zoom);if(this.frames%15===0){this.hint();const mini=$('minimap');if(mini){mini.hidden=UI.opened;if(!mini.hidden)UI.drawLocal(mini);}}
+  screen.restore();if(this.frames%15===0){this.hint();const mini=$('minimap');if(mini){mini.hidden=UI.opened;if(!mini.hidden)UI.drawLocal(mini);}}
  };
  const talk=Game.talk;
  Game.talk=function(n){if(n.data?.key==='native_travel'){Coop.action('quest',{npc:n.id}).then(r=>{if(r?.dialog?.travel)UI.ask(n.name,r.dialog.text,r.dialog.travel.map(d=>({label:d.label,fn:async()=>{UI.close(true);await Coop.action('quest',{npc:n.id,destination:d.map});}})));});return;}return talk.call(this,n);};

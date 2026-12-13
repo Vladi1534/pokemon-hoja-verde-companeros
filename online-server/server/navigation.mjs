@@ -7,7 +7,12 @@ import {habitatAt,safariArea} from './encounters.mjs';
 import {world,gate,done,challengeBlock,isTrainerPair} from './campaign.mjs';
 import {nativeCell} from './native-state.mjs';
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
-export function walkable(map,x,y,state){const m=world.maps[map],t=state&&m?.native?nativeCell(m,x,y,state).grid:m?.grid[y]?.[x];return t!==undefined&&![2,3,7,10].includes(t)&&(!state||!(m.blockers||[]).some(b=>b.x===x&&b.y===y&&!state.progress[b.id]&&!state.sharedGates?.[b.id]))&&!m.npcs.some(n=>!n.staticObject&&n.x===x&&n.y===y&&!(state&&n.hideWhen&&done(state,n.hideWhen)))&&!m.signs.some(n=>n.x===x&&n.y===y);}
+// Collection is personal even in a shared world. Hidden finds never block
+// movement. A ledge or a sliding tile cannot skip the landing check.
+function pickupAt(map,x,y,state) {
+ return map.items?.find(i=>!i.hidden&&i.x===x&&i.y===y&&!state?.collected?.[i.id]&&!state?.rewards?.[i.id]);
+}
+export function walkable(map,x,y,state){const m=world.maps[map],t=state&&m?.native?nativeCell(m,x,y,state).grid:m?.grid[y]?.[x];return t!==undefined&&![2,3,7,10].includes(t)&&!pickupAt(m,x,y,state)&&(!state||!(m.blockers||[]).some(b=>b.x===x&&b.y===y&&!state.progress[b.id]&&!state.sharedGates?.[b.id]))&&!m.npcs.some(n=>!n.staticObject&&n.x===x&&n.y===y&&!(state&&n.hideWhen&&done(state,n.hideWhen)))&&!m.signs.some(n=>n.x===x&&n.y===y);}
 export function puzzleStones(m,f){return m.stonePuzzle.stones.map(([x,y],i)=>{const v=f['tanoby_stone_'+i];return v===undefined?[x,y]:[v%256,Math.floor(v/256)];});}
 export function nativeStep(p,dir,state={progress:{}}){
  const m=world.maps[p.map],[dx,dy]=dirs[dir];let x=p.x+dx,y=p.y+dy;
@@ -23,6 +28,7 @@ export function nativeStep(p,dir,state={progress:{}}){
  let warp=[...m.doors,...m.portals].find(w=>w.x===x&&w.y===y&&(!w.dir||w.dir===dir));
  const ledge=m.native.behavior[y]?.[x];
  if(!warp&&ledge>=0x38&&ledge<=0x3f){const required={56:'right',57:'left',58:'up',59:'down',60:'up',61:'up',62:'down',63:'down'}[ledge];if(dir!==required)return moving;x+=dx;y+=dy;warp=[...m.doors,...m.portals].find(w=>w.x===x&&w.y===y&&(!w.dir||w.dir===dir));}
+ if(pickupAt(m,x,y,state)||m.npcs.some(n=>n.groundModel&&n.x===x&&n.y===y&&!(n.hideWhen&&done(state,n.hideWhen))))return moving;
  const rock=m.smashRocks?.find(r=>r.x===x&&r.y===y&&!state.progress[r.id]);if(rock)return {...moving,notice:'Una roca agrietada corta el paso. Examínala con A.'};
  if(m.stonePuzzle&&!state.progress.tanoby_unlocked){const stones=puzzleStones(m,state.progress),i=stones.findIndex(([a,b])=>a===x&&b===y);if(i>=0){const tx=x+dx,ty=y+dy,t=m.grid[ty]?.[tx];if(!done(state,'strength_use')||state.fieldMoves&&fieldReason(state.progress,state.fieldMoves,'strength')||t===undefined||[2,3,7,8,10].includes(t)||stones.some(([a,b])=>a===tx&&b===ty))return moving;
    return {...moving,x,y,fx:p.x,fy:p.y,fdir:dir,pushStone:{i,tx,ty}};}}
@@ -48,7 +54,7 @@ export function advance(position,steps,state){let p={...position};delete p.notic
 export function trainerFacing(n,now){return ['down','left','up','right'][(Math.floor(now/1800)+n.x+n.y)%4];}
 export function visibleTrainer(nav,now){
  if(!nav.enabled||!nav.healthy||nav.grace>0)return null;
- const p=nav.position,map=world.maps[p.map],state={progress:nav.progress};
+ const p=nav.position,map=world.maps[p.map],state={progress:nav.progress,collected:nav.collected};
  return map.npcs.find(n=>{
   if(n.role!=='trainer'||(nav.singleReady&&isTrainerPair(n))||done(state,n.id)||challengeBlock(state,n))return false;
   if(n.data.sceneTriggers)return !nav.progress.bill&&n.data.sceneTriggers.some(q=>q.x===p.x&&q.y===p.y);
@@ -70,7 +76,7 @@ export function encounterRoll(id,step,p){
  return (h>>>0)/4294967296;
 }
 export function previewNavigation(nav,dir,now){
- const p=advance(nav.position,[dir],{progress:nav.progress,league:nav.league,fieldMoves:nav.fieldMoves}),moved=p.map!==nav.position.map||p.x!==nav.position.x||p.y!==nav.position.y;
+ const p=advance(nav.position,[dir],{progress:nav.progress,collected:nav.collected,league:nav.league,fieldMoves:nav.fieldMoves}),moved=p.map!==nav.position.map||p.x!==nav.position.x||p.y!==nav.position.y;
  const next={...nav,position:p,event:null,moved,path:p.forcedPath||null};delete p.forcedPath;
  if(p.icefallChanges){next.progress={...nav.progress,...p.icefallChanges};delete p.icefallChanges;}
  if(p.seafoamChanges){next.progress={...nav.progress,...p.seafoamChanges};delete p.seafoamChanges;}
@@ -87,5 +93,6 @@ export function previewNavigation(nav,dir,now){
  if(method&&(!map.encounterGate||nav.progress[map.encounterGate])&&paceStep(next,nav,method,baseRate,encounterRoll(next.id,next.steps,p)))next.event={kind:'wild',method};
  return next;
 }
-export function navigationState(ctx,m,enabled=true){return {version:1,cycling:!!m.cycling,id:m.id,fieldMoves:fieldMoveIds(m),league:ctx.league||0,position:{...m.position},steps:m.steps||0,repel:m.repel||0,grace:m.travelGrace||0,wildGrace:m.wildGrace??0,wildDistance:m.wildDistance||0,progress:{...ctx.progress,...ctx.sharedGates},enabled,singleReady:m.party.filter(p=>!p.eggSteps&&p.hp>0).length<2,healthy:m.party.some(p=>!p.eggSteps&&p.hp>0)};}
+export function navigationState(ctx,m,enabled=true){const collected=Object.fromEntries(world.maps[m.position.map].items.filter(i=>!i.hidden&&m.rewards?.[i.id]).map(i=>[i.id,true]));
+ return {version:1,collected,cycling:!!m.cycling,id:m.id,fieldMoves:fieldMoveIds(m),league:ctx.league||0,position:{...m.position},steps:m.steps||0,repel:m.repel||0,grace:m.travelGrace||0,wildGrace:m.wildGrace??0,wildDistance:m.wildDistance||0,progress:{...ctx.progress,...ctx.sharedGates},enabled,singleReady:m.party.filter(p=>!p.eggSteps&&p.hp>0).length<2,healthy:m.party.some(p=>!p.eggSteps&&p.hp>0)};}
 export function movementClock(now,sent){return Number.isFinite(sent)?Math.max(now-3000,Math.min(now,sent)):now;}

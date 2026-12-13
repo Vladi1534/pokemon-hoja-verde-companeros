@@ -1,3 +1,4 @@
+import {residentLine} from './residents.mjs';
 import {roamingJournal} from './roamer.mjs';
 import {postleagueObjective,postleagueInteract,rematchParty} from './postleague.mjs';
 import {recordChampions} from './hall-of-fame.mjs';
@@ -84,7 +85,7 @@ export function interact(s,m,p,n,input={}){const f=s.progress,key=n.data?.key;
  if(n.role==='guide')return objective(s)[4];
  if(n.role==='shop'&&p.map==='viridian_shop'&&!f.delivery)return set('parcel','Este paquete es para el profesor Oak. Llévaselo a su laboratorio en Pueblo Paleta.');
  if(n.data?.anime&&f[n.data.challenge||n.data.flag||n.id])return n.data.after;
- if(n.role==='talk')return n.data.lines.join(' ');
+ if(n.role==='talk')return residentLine(n,p.map,m,f);
  if(n.role==='gift'){if(!m.rewards[n.id]){m.bag.potion+=3;m.rewards[n.id]=true;}return 'Lleva estas pociones. Puedes revisar tu equipo y tu mochila desde el panel.';}
  switch(key){
  case 'native_statue':f.mansion_switch=!f.mansion_switch;f.statue1=true;f.statues=true;return f.mansion_switch?'Pulsaste el interruptor. Los ojos de la estatua brillan; se oye cómo cambian las puertas.':'Pulsaste el interruptor. Los ojos se apagan; las puertas vuelven a cambiar.';
