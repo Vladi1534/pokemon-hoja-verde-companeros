@@ -92,12 +92,22 @@ const Friends={
   if(Personal.mode==='online'){this.hiddenInvites.add(id);this.sync();UI.close(true);}
  },
  world(invite=''){
+  if(!Personal.pending()&&Personal.mode==='solo'&&invite)return Personal.joinForm(invite);
   const online=Personal.mode==='online',s=Coop.state;
   UI.open('friend-world',UI.top(online?(s.host===s.me?'Tu mundo':'Mundo de un amigo'):'Tu partida',''+(online?'ONLINE · '+s.members.length+'/4':'1 JUGADOR'))+
    (Personal.pending()?'<button class="primary" id="worldRetry">Reintentar conexión</button>':online?`<div class="friend-list">${s.members.filter(m=>m.id!==s.me).map(m=>`<button class="friend-row" data-world-player="${m.id}"><img src="${ASSETS.front[m.leader||m.starter]}" alt=""><span><b>${esc(m.name)}</b><small>${esc(Coop.placeName(m.position.map))}</small></span><span>›</span></button>`).join('')||'<p class="menu-empty">Todavía no hay invitados.</p>'}</div><button class="primary console-resume" id="worldLeave">Guardar y seguir solo</button>`:'<p>Abre este mundo para recibir a tus amigos.</p><button class="primary console-resume" id="worldOpen">Abrir a amigos</button>')+
-   `<button class="console-resume" id="worldFriends">Ver mis amigos</button><details class="menu-details" ${invite?'open':''}><summary>Usar un código de mundo</summary>${online?`<div class="personal-code">${esc(s.invite)}</div><button id="worldCopy">Copiar código</button>`:`<input id="worldCode" placeholder="Código de 8 caracteres" value="${esc(invite)}" autocapitalize="characters"><button id="worldJoin">Unirme</button>`}</details>`);
+   `<button class="console-resume" id="worldFriends">Ver mis amigos</button><details class="menu-details" ${invite||online&&s.host===s.me?'open':''}><summary>${online?'Invitación del mundo':'Usar un código de mundo'}</summary>${online?`<div class="personal-code">${esc(s.invite)}</div><div class="save-options"><button id="worldCopy">Copiar código</button>${s.host===s.me?'<button id="worldLink" class="primary">Copiar enlace de invitación</button>':''}</div>`:`<input id="worldCode" placeholder="Código de 8 caracteres" value="${esc(invite)}" autocapitalize="characters"><button id="worldJoin">Unirme</button>`}</details>`);
   $('worldFriends').onclick=()=>this.menu();if($('worldRetry'))$('worldRetry').onclick=()=>Personal.retryTransfer();
   if($('worldOpen'))$('worldOpen').onclick=()=>Personal.connect('host');if($('worldLeave'))$('worldLeave').onclick=()=>Personal.leave();
+  if($('worldLink'))$('worldLink').onclick=async()=>{
+   const url=location.origin+location.pathname+'#sala='+s.invite;
+   try{await navigator.clipboard.writeText(url);UI.toast('Enlace de invitación copiado.');}
+   catch{
+    if(UI.kind!=='friend-world')return;
+    UI.open('invite-link',UI.top('Copia el enlace de invitación','TU MUNDO')+'<input class="coop-link" id="coopInviteLink" aria-label="Enlace de invitación" readonly value="'+esc(url)+'"><button id="worldBack">Volver</button>');
+    $('coopInviteLink').select();$('worldBack').onclick=()=>this.world();
+   }
+  };
   if($('worldCopy'))$('worldCopy').onclick=()=>Coop.copy(s.invite,'Código de mundo copiado.');
   if($('worldJoin'))$('worldJoin').onclick=()=>{let code=$('worldCode').value.trim();try{code=new URLSearchParams(new URL(code).hash.slice(1)).get('sala')||code;}catch{}if(!/^(?:[a-f0-9]{8}|[a-f0-9]{36})$/i.test(code))return UI.toast('Revisa el código del mundo.');Personal.connect('join',code);};
   document.querySelectorAll('[data-world-player]').forEach(b=>b.onclick=()=>this.player(b.dataset.worldPlayer));

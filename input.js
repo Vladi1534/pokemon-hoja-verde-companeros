@@ -16,4 +16,12 @@ window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(e.ctrlKey||
 window.addEventListener('keyup',e=>{Input.keys.delete(e.key.toLowerCase());if(e.key==='Shift')Input.shift=false});window.addEventListener('blur',()=>Input.clear());document.addEventListener('visibilitychange',()=>{Input.clear();if(document.hidden)Game.save(false)});
 document.querySelectorAll('[data-dir]').forEach(el=>{el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add('pressed');if(UI.opened){const buttons=[...$('modal').querySelectorAll('button:not(:disabled)')],i=buttons.indexOf(document.activeElement),step=['up','left'].includes(el.dataset.dir)?-1:1;buttons[(i+step+buttons.length)%buttons.length]?.focus();return}if(Game.mode==='battle'||Game.mode==='coop-battle'){const buttons=Input.battleButtons(),i=buttons.indexOf(document.activeElement),step=['up','left'].includes(el.dataset.dir)?-1:1;buttons[(i+step+buttons.length)%buttons.length]?.focus();return}Input.touch=el.dataset.dir;if(Game.mode==='world'&&!UI.opened)Game.move(Input.touch)});const end=()=>{el.classList.remove('pressed');if(Input.touch===el.dataset.dir)Input.touch=null};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('lostpointercapture',end)});
 $('game').addEventListener('pointerdown',()=>{if(Game.mode==='dialog')Game.next()});window.addEventListener('pagehide',()=>Game.save(false));
-UI.refresh();UI.title();Handheld.init();let previous=performance.now();function loop(now){const dt=Math.min(.05,(now-previous)/1000);previous=now;Game.update(dt);Renderer.draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+UI.refresh();UI.title();Handheld.init();let previous=performance.now();function loop(now){const dt=Math.min(.05,(now-previous)/1000);previous=now;try{
+ if(!Coop.active&&Game.mode==='title'&&(!UI.opened||$('modalShade').hidden))UI.title();
+ Game.update(dt);Renderer.draw();loop.errors=0;
+ }catch(error){
+  if(!loop.errors)console.error('Kanto frame',error);
+  loop.errors=(loop.errors||0)+1;
+  if(loop.errors===4){Personal.startError(error);return;}
+ }
+ requestAnimationFrame(loop)}requestAnimationFrame(loop);

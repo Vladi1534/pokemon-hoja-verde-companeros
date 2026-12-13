@@ -12,7 +12,7 @@ const context=vm.createContext({crypto,structuredClone,TextEncoder,TextDecoder,c
  setTimeout:()=>1,clearTimeout(){},localStorage:storage,sessionStorage:storage,
  location:{hostname:'test.local',protocol:'http:',pathname:'/',search:'',hash:''},navigator:{},window:{},
  document:{querySelector:()=>node(),querySelectorAll:()=>[],createElement:()=>node(),addEventListener(){},body:{classList:{add(){},remove(){},toggle(){}}}},
- $:getNode,esc:v=>String(v),Game:{move(){},save(){},map:{pool:[],grid:[]},player:{},settings:{}},UI:{toast(){},close(){},refresh(){}},Story:{},Renderer:{},
+ $:getNode,esc:v=>String(v),Game:{move(){},save(){},map:{pool:[],grid:[]},player:{},settings:{}},UI:{toast(){},close(){},refresh(){},open(){},top(){return ""}},Story:{},Renderer:{},
  ASSETS:{front:{1:'front',19:'rat'},back:{1:'back'}},TYPE_NAMES:{},MOVES:{}});
 vm.runInContext(fs.readFileSync(path.join(root,'personal-engine.js'),'utf8'),context);
 vm.runInContext('window.PersonalEngine=PersonalEngine;',context);
@@ -39,6 +39,17 @@ getNode('game').focus=()=>{};
   assert.equal(getNode('modalShade').hidden,false);
  }
  assert.equal(memory.size,0,'cancel must not create or replace a save');
+ const client=vm.runInContext('Personal',startup);
+ assert.equal(client.inviteCode('#sala=bad-code'),'');
+ startup.location.hash='#sala=1234ABCD';
+ await menu.title();
+ assert.match(getNode('modal').innerHTML,/Te invitaron a jugar/);
+ getNode('personalNew').onclick();
+ assert.match(getNode('modal').innerHTML,/Crear y unirme/);
+ assert.match(getNode('modal').innerHTML,/Jugar en solitario/);
+ menu.close();
+ startup.location.hash='';client.invitation=null;
+ assert.equal(memory.size,0);
  const prior=JSON.stringify({portable:{trainer:{name:'QA'}}});
  memory.set('KANTO_PERSONAL_V1',prior);
  await vm.runInContext('Personal.title()',startup);
@@ -77,6 +88,26 @@ getNode('game').focus=()=>{};
  assert.equal(context.hostPayload.action,'host');assert.equal(context.hostPayload.portable.trainer.position.seq,11);
  assert.equal(context.connected.mode,'online');assert.equal(context.connected.pending,null);
  assert.equal(context.connected.id,context.connected.original);assert(context.invited);
+ // Simulate a dropped reply. Closing the dialog must not leave a frozen map.
+ const active=vm.runInContext('Coop',startup);
+ const profile=vm.runInContext("PersonalEngine.newPersonal('Visita',7)",startup);
+ client.record={format:'kanto-player',version:1,key:'3'.repeat(36),portable:profile};
+ client.engine=vm.runInContext("new PersonalEngine.LocalGame(Personal.record.portable)",startup);
+ active.state=client.engine.state();active.poll=async()=>{};
+ const pending={action:'join',invite:'1234ABCD',portable:profile,key:client.record.key,requestId:crypto.randomUUID()};
+ memory.set('KANTO_PERSONAL_PENDING',JSON.stringify(pending));
+ client.remote=async()=>{throw new TypeError('sin red')};
+ await client.retryTransfer();
+ assert.equal(menu.kind,'transfer');
+ assert.match(getNode('modal').innerHTML,/Reintentar conexión/);
+ menu.close();assert.equal(menu.opened,true);
+ assert.equal(client.pending().requestId,pending.requestId);
+ client.remote=async()=>{throw Object.assign(new Error('Código incorrecto'),{httpStatus:404})};
+ await getNode('transferRetry').onclick();
+ assert.equal(client.pending(),null);assert.equal(active.offline,false);
+ assert.equal(menu.kind,'guest-invite');getNode('guestSolo').onclick();
+ assert.equal(menu.opened,false);assert.equal(client.mode,'solo');
+ console.log('PASS guest invitation, dropped response, retry, rejection and solo fallback');
  console.log('PASS actual client: repair old movement sequence, walk, flush and open the same trainer to friends');
 
  const battles=vm.runInContext(`(()=>{

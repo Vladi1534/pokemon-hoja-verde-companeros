@@ -1,6 +1,6 @@
 const UI={opened:false,kind:'',tab:'party',toastTimer:0,previousFocus:null,
  toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(this.toastTimer);this.toastTimer=setTimeout(()=>$('toast').hidden=true,3200)},
- open(kind,html){Input.clear();if(!this.opened)this.previousFocus=document.activeElement;this.opened=true;this.kind=kind;$('modal').innerHTML=html;$('modalShade').hidden=false;setTimeout(()=>$('modal').querySelector('button:not([data-action=close]):not(:disabled),input')?.focus({preventScroll:true}),30)},
+ open(kind,html){Input.clear();if(!this.opened)this.previousFocus=document.activeElement;this.opened=true;this.kind=kind;$('modal').innerHTML=html;$('modalShade').hidden=false;$('modal').scrollTop=0;clearTimeout(this.focusTimer);this.focusTimer=setTimeout(()=>this.opened&&this.kind===kind&&$('modal').querySelector('button:not([data-action=close]):not(:disabled),input')?.focus({preventScroll:true}),30)},
  close(force=false){if(!force&&['starter','title','evolution','learning'].includes(this.kind))return;this.opened=false;this.kind='';$('modalShade').hidden=true;Input.clear();$('game').focus({preventScroll:true})},
  top(title,eyebrow='TU AVENTURA',canClose=true){
   const close=canClose?'<button class="ghost" data-action="close" aria-label="Cerrar">✕</button>':'';

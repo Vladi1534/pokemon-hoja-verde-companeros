@@ -15,7 +15,7 @@ const Personal={
  },
  async save(notify=true){if(!Coop.active)return false;if(this.mode==='solo')return this.persist(null,notify);const data=await Coop.action('checkpoint');if(data&&notify)UI.toast('Progreso online guardado y copia local actualizada.');return !!data;},
  async rocket(){
-  if(this.changing||this.pending()||Coop.requestBusy)return UI.toast('Espera a que termine la conexión.');
+  if(this.changing||this.connecting||this.pending()||Coop.requestBusy)return UI.toast('Espera a que termine la conexión.');
   const record=Coop.active?this.record:this.read();
   if(!(Coop.active?Coop.state?.progress:record?.portable?.trainer?.progress)?.champion)return UI.toast('Gana la Liga Pokémon para abrir Team Rocket Edition.');
   if(record?.mode==='online'||(Coop.active&&this.mode==='online'))return UI.toast('En Mi partida elige «Guardar y seguir solo» para cambiar de historia.');
@@ -26,9 +26,35 @@ const Personal={
   }
   location.assign('./rocket/index.html'+(/\/play(?:\.html)?$/.test(location.pathname)?'?from=play':''));
  },
+ inviteCode(raw=location.hash){
+  const value=new URLSearchParams(raw.slice(1)).get('sala')?.trim()||'';
+  return /^(?:[a-f0-9]{8}|[a-f0-9]{36})$/i.test(value)?value:'';
+ },
+ showTransfer(message=''){
+  const request=this.pending();
+  if(!request)return;
+  const verb={host:'Abriendo tu mundo',join:'Entrando al mundo de tu amigo',depart:'Guardando tu visita'}[request.action]||'Conectando';
+  UI.open('transfer',UI.top(message?'Falta confirmar la conexión':verb,'PARTIDA EN PAUSA',false)+
+   (message?'<p role="alert">'+esc(message)+'</p><p>El movimiento está en pausa hasta confirmar dónde quedó tu entrenador. Revisa tu conexión y vuelve a intentarlo con la misma partida.</p><button class="primary" id="transferRetry">Reintentar conexión</button>':'<p role="status">Espera un momento mientras confirmamos tu partida…</p>'));
+  if(message)$('transferRetry').onclick=()=>this.retryTransfer();
+ },
+ joinForm(code,message=''){
+  UI.open('guest-invite',UI.top(message?'No pudimos entrar':'Invitación a un mundo','MULTIJUGADOR')+
+   (message?'<p role="alert">'+esc(message)+'</p>':'<p>Entrarás con tu entrenador y tu equipo. Puedes volver a tu partida después de la visita.</p>')+
+   '<label class="coop-label">Código del mundo<input id="guestCode" maxlength="300" value="'+esc(code)+'" autocapitalize="characters" spellcheck="false"></label><div class="save-options"><button id="guestJoin" class="primary">Unirme al mundo</button><button id="guestSolo">Jugar en solitario</button></div>');
+  $('guestJoin').onclick=()=>{
+   let value=$('guestCode').value.trim();
+   try{value=this.inviteCode(new URL(value).hash);}catch{}
+   if(!/^(?:[a-f0-9]{8}|[a-f0-9]{36})$/i.test(value))return UI.toast('Revisa el código de invitación.');
+   this.connect('join',value);
+  };
+  $('guestSolo').onclick=()=>{this.invitation=null;UI.close(true);};
+ },
  async title(){
   const saved=this.read(),legacy=Game.saved(),old=Coop.saved(),pending=this.pending();
-  UI.open('personal-title',UI.top('Un viaje. Tu equipo. Tus amigos.','KANTO COMPAÑEROS · 3.4.0',false)+`<p>Empieza tu aventura en solitario. Cuando quieras compañía, añade a tus amigos e invítalos a tu mundo. Tu equipo y tu historia viajan contigo.</p><div class="save-options">${pending?'<button class="primary" id="personalResumeTransfer">Completar conexión pendiente</button>':saved?`<button class="primary" id="personalContinue">Continuar como ${esc(saved.portable?.trainer?.name||'entrenador')} · ${saved.mode==='online'?'Online':'1 jugador'}</button>`:''}${!pending&&saved?.portable?.trainer?.progress?.champion&&saved.mode!=='online'?'<button id="personalRocket">Historia alternativa · Team Rocket Edition</button>':''}${!pending?'<button id="personalNew">Nueva partida</button>':''}${legacy&&!saved?'<button id="personalMigrate">Continuar mi partida anterior</button>':''}<button data-action="import">Importar mi partida</button></div>${old.length?`<details class="coop-resumes"><summary>Recuperar una partida online anterior</summary>${old.map((s,i)=>`<button data-old-profile="${i}">${esc(s.name)} · mundo ${esc(s.room.slice(0,6))}</button>`).join('')}<p class="coop-note">Conserva su equipo y convierte su historia actual en progreso personal.</p></details>`:''}<details class="coop-recover"><summary>Tengo una llave de recuperación online</summary><input id="personalRecovery" placeholder="sala.llave privada"><button id="personalRecover">Recuperar entrenador</button></details><p class="coop-note">Hasta 4 jugadores por mundo. Los combates cooperativos admiten 2 entrenadores; los otros pueden observar. Tu guardado permanece en este navegador: descarga una copia para llevarlo a otro equipo.</p>`);
+  const code=!pending&&(this.invitation||this.inviteCode());
+  if(code)this.invitation=code;
+  UI.open('personal-title',UI.top(code?'Te invitaron a jugar':'Un viaje. Tu equipo. Tus amigos.','KANTO COMPAÑEROS · 3.4.0',false)+`<p>${code?'Mundo <b>'+esc(code)+'</b> · '+(saved?'Continúa con tu entrenador o crea uno nuevo para la visita.':'Pulsa «Nueva partida» para elegir tu entrenador y unirte a tu amigo.'):pending?'Tu partida está en pausa. Confirma la conexión para recuperar el movimiento.':'Empieza en solitario o entra al mundo de un amigo con su código. Cada entrenador conserva su equipo y su historia.'}</p><div class="save-options">${pending?'<button class="primary" id="personalResumeTransfer">Completar conexión pendiente</button>':saved?`<button class="primary" id="personalContinue">Continuar como ${esc(saved.portable?.trainer?.name||'entrenador')} · ${saved.mode==='online'?'Online':'1 jugador'}</button>`:''}${!pending&&saved?.portable?.trainer?.progress?.champion&&saved.mode!=='online'?'<button id="personalRocket">Historia alternativa · Team Rocket Edition</button>':''}${!pending?'<button id="personalNew">Nueva partida</button>':''}${legacy&&!saved?'<button id="personalMigrate">Continuar mi partida anterior</button>':''}<button data-action="import">Importar mi partida</button></div>${old.length?`<details class="coop-resumes"><summary>Recuperar una partida online anterior</summary>${old.map((s,i)=>`<button data-old-profile="${i}">${esc(s.name)} · mundo ${esc(s.room.slice(0,6))}</button>`).join('')}<p class="coop-note">Conserva su equipo y convierte su historia actual en progreso personal.</p></details>`:''}<details class="coop-recover"><summary>Tengo una llave de recuperación online</summary><input id="personalRecovery" placeholder="sala.llave privada"><button id="personalRecover">Recuperar entrenador</button></details><p class="coop-note">Hasta 4 jugadores por mundo. Los combates cooperativos admiten 2 entrenadores; los otros pueden observar. Tu guardado permanece en este navegador: descarga una copia para llevarlo a otro equipo.</p>`);
   if($('personalRocket'))$('personalRocket').onclick=()=>this.rocket();
   if($('personalContinue'))$('personalContinue').onclick=()=>this.resume(saved);
   if($('personalResumeTransfer'))$('personalResumeTransfer').onclick=()=>this.retryTransfer();
@@ -38,11 +64,40 @@ const Personal={
   $('personalRecover').onclick=()=>{const [room,key,...rest]=$('personalRecovery').value.trim().split('.');if(rest.length||!/^[a-f0-9]{20}$/.test(room||'')||!/^[a-f0-9]{36}$/.test(key||''))return UI.toast('La llave tiene el formato sala.llave privada.');this.restore({room,key,name:'Entrenador'});};
  },
  newForm(){
-  UI.open('personal-new',UI.top('Tu aventura empieza en Paleta','NUEVO ENTRENADOR · 1 JUGADOR',false)+`<div class="coop-form"><label>Tu nombre<input id="personalName" maxlength="16" placeholder="Entrenador" autocomplete="nickname"></label><label>Personaje<select id="personalAvatar"><option value="red">Rojo</option><option value="leaf">Hoja</option></select></label></div><div class="coop-starters">${[1,4,7].map((id,i)=>`<label><input type="radio" name="personalStarter" value="${id}" ${i?'':'checked'}><img src="${ASSETS.front[id]}" alt=""><b>${SPECIES[id].name}</b><small>Nivel 5</small></label>`).join('')}</div><div class="save-options"><button class="primary" id="personalBegin">Comenzar mi partida</button><button data-action="close">Volver al inicio</button></div><p class="coop-note">Tu líder te seguirá. Podrás entrenar en la hierba alta de Ruta 1 desde el principio.</p>`);
-  $('personalBegin').onclick=()=>{try{this.requireEngine();this.backup();const profile=PersonalEngine.newPersonal($('personalName').value.trim()||'Entrenador',+document.querySelector('[name="personalStarter"]:checked').value,$('personalAvatar').value);this.record={format:'kanto-player',version:1,key:Coop.key(),portable:profile};this.startSolo(profile);this.incoming();}catch(e){UI.toast(e.message)}};
+  const code=this.invitation||this.inviteCode();
+  const guest=code?'Visita '+Coop.key().slice(0,4).toUpperCase():'';
+  UI.open('personal-new',UI.top(code?'Elige tu entrenador':'Tu aventura empieza en Paleta',code?'INVITACIÓN · '+code:'NUEVO ENTRENADOR · 1 JUGADOR',false)+`<div class="coop-form"><label>Tu nombre<input id="personalName" maxlength="16" value="${guest}" placeholder="Entrenador" autocomplete="nickname"></label><label>Personaje<select id="personalAvatar"><option value="red">Rojo</option><option value="leaf">Hoja</option></select></label></div><div class="coop-starters">${[1,4,7].map((id,i)=>`<label><input type="radio" name="personalStarter" value="${id}" ${i?'':'checked'}><img src="${ASSETS.front[id]}" alt=""><b>${SPECIES[id].name}</b><small>Nivel 5</small></label>`).join('')}</div><div class="save-options"><button class="primary" id="personalBegin">${code?'Crear y unirme':'Comenzar mi partida'}</button>${code?'<button id="personalSolo">Jugar en solitario</button>':''}<button data-action="close">Volver al inicio</button></div><p class="coop-note" id="beginHint" role="status">${code?'Entrarás en Pueblo Paleta con tu propio equipo.':'Muévete con las flechas, WASD o la cruceta táctil.'}</p>`);
+  const begin=async join=>{
+   if(Coop.active||this.changing||UI.kind!=='personal-new')return;
+   try{
+    this.requireEngine();
+    const name=$('personalName').value.trim()||guest||'Entrenador';
+    const profile=PersonalEngine.newPersonal(name,+document.querySelector('[name="personalStarter"]:checked').value,$('personalAvatar').value);
+    this.backup();
+    this.record={format:'kanto-player',version:1,key:Coop.key(),portable:profile};
+    this.startSolo(profile);
+    if(join){
+     if(this.saveError)return this.joinForm(code,'Libera espacio en el navegador antes de conectar.');
+     return await this.connect('join',code);
+    }
+    this.invitation=null;
+    UI.toast('¡Ya puedes caminar! Usa las flechas, WASD o la cruceta.');
+   }catch(e){
+    if(Coop.active)return this.startError(e);
+    $('beginHint').textContent=e.message;
+    UI.toast(e.message);
+   }
+  };
+  $('personalBegin').onclick=()=>begin(!!code);
+  if(code)$('personalSolo').onclick=()=>begin(false);
+ },
+ startError(error){
+  console.error('Kanto startup',error);
+  UI.open('start-error',UI.top('No se pudo iniciar el mapa','INICIO DE PARTIDA',false)+'<p role="alert">'+esc(error.message)+'</p><button id="recoverStart" class="primary">Recargar el juego</button>');
+  $('recoverStart').onclick=()=>location.reload();
  },
  async resume(record=this.read()){
-  try{this.requireEngine();if(this.pending())return this.retryTransfer();if(!record)throw Error('No hay una partida guardada.');this.record=record;if(record.mode==='online'&&record.session)return await this.restore(record.session,false);this.startSolo(record.portable,record.local);this.incoming();}catch(e){UI.toast(e.message)}
+  try{this.requireEngine();if(this.pending())return this.retryTransfer();if(!record)throw Error('No hay una partida guardada.');this.record=record;if(record.mode==='online'&&record.session)return await this.restore(record.session,false);this.startSolo(record.portable,record.local);this.incoming();}catch(e){if(Coop.active&&!UI.opened)return this.startError(e);UI.toast(e.message)}
  },
  migrate(raw){try{this.requireEngine();raw=Game.validate(raw);this.backup();const mapping=Object.fromEntries(Object.entries(KANTO_RULES.moves).map(([id,m])=>[m.key,+id]));const profile=PersonalEngine.legacyPersonal(raw,mapping,'Entrenador');this.record={format:'kanto-player',version:1,key:Coop.key(),portable:profile};this.startSolo(profile);UI.toast('Partida anterior convertida. El guardado original sigue disponible.');}catch(e){UI.toast('No pudimos convertir la partida: '+e.message)}},
  startSolo(profile,saved){this.requireEngine();this.engine=new PersonalEngine.LocalGame(profile,saved);this.mode='solo';this.record.portable=this.engine.portable();this.install(this.engine.state(),{room:'local',key:this.record.key,name:this.engine.member.name});this.persist();},
@@ -54,29 +109,44 @@ const Personal={
   Coop.seq=data.members.find(m=>m.id===data.me).position.seq;Coop.lastGood=Date.now();Coop.apply(data,true);UI.close(true);UI.refresh();
   if(this.mode==='online')Coop.remember();history.replaceState(null,'',location.pathname+location.search+(this.mode==='online'?'#online':''));Coop.poll();
  },
- incoming(){const code=this.invitation||new URLSearchParams(location.hash.slice(1)).get('sala');if(code){this.invitation=code;this.menu(code);}},
+ incoming(){
+  const code=this.invitation||this.inviteCode();
+  if(!code||this.mode!=='solo')return;
+  this.invitation=code;
+  if(this.engine?.activeBattle)return UI.toast('Termina el combate para unirte al mundo de tu amigo.');
+  this.joinForm(code);
+ },
  async restore(session,backup=true){
   if(this.changing)return;this.changing=true;
   try{this.requireEngine();if(backup)this.backup();const data=await this.remote({action:'adopt',room:session.room,requestId:Coop.key()},session.key);session.name=data.portable.trainer.name;this.record={format:'kanto-player',version:1,key:session.key,portable:data.portable,session};this.mode='online';this.engine=null;this.persist(data);this.install(data,session);if(!data.open)setTimeout(()=>this.leave(),0);}
   catch(e){UI.toast(e.message);}finally{this.changing=false;}
  },
  async connect(kind,invite=''){
-  if(this.changing||Coop.requestBusy)return;if(this.mode==='online')return this.menu();
-  try{if(Coop.playback)throw Error('Espera a que termine la secuencia del combate.');if(this.engine?.activeBattle)throw Error('Termina el combate antes de abrir tu partida a amigos.');await Coop.flushMovement();if(this.engine?.activeBattle)throw Error('Termina el combate antes de abrir tu partida a amigos.');if(!this.persist())return;
+  if(this.pending())return this.showTransfer(this.changing?'':'Hay una conexión pendiente.');
+  if(this.changing||Coop.requestBusy||this.connecting)return UI.toast('Espera un momento mientras se confirma tu partida.');
+  if(this.mode==='online')return this.menu();
+  this.connecting=true;
+  if(kind==='join')UI.open('joining',UI.top('Preparando tu visita','MULTIJUGADOR',false)+'<p role="status">Guardando tu posición…</p>');
+  try{if(Coop.playback)throw Error('Espera a que termine la secuencia del combate.');if(this.engine?.activeBattle)throw Error('Termina el combate antes de abrir tu partida a amigos.');await Coop.flushMovement();if(this.engine?.activeBattle)throw Error('Termina el combate antes de abrir tu partida a amigos.');if(!this.persist())throw Error('Libera espacio en el navegador antes de conectar.');
    const payload={action:kind,portable:this.engine.portable(),key:this.record.key,requestId:Coop.key(),...(invite?{invite}:{})};
    // Persist the exact transfer request before sending it. A lost response can be retried without copying rewards.
    localStorage.setItem('KANTO_PERSONAL_PENDING',JSON.stringify(payload));await this.retryTransfer();
-  }catch(e){UI.toast(e.message)}
+  }catch(e){if(kind==='join'&&!this.pending())this.joinForm(invite,e.message);else UI.toast(e.message);}
+  finally{this.connecting=false;}
  },
  async retryTransfer(){
   if(this.changing)return;const payload=this.pending();if(!payload)return;this.changing=true;Coop.offline=true;clearTimeout(Coop.timer);
-  if($('personalConnection'))$('personalConnection').textContent='Conectando con tu partida…';
-  try{this.requireEngine();const data=await this.remote(payload,payload.key);if(payload.action==='depart'){this.record=this.record||this.read();this.record.portable=data.portable;this.startSolo(data.portable);if(!this.persist())throw Error('La visita terminó, pero falta guardar la copia local. Libera espacio y reintenta.');localStorage.removeItem('KANTO_PERSONAL_PENDING');UI.toast('Guardado. Ahora juegas en solitario con todo tu progreso.');return;}this.record=this.record||this.read()||{format:'kanto-player',version:1,key:payload.key};this.record.portable=data.portable;this.record.session={room:data.room,key:payload.key,name:data.portable.trainer.name};this.mode='online';this.engine=null;
+  try{
+   this.showTransfer();
+   this.requireEngine();const data=await this.remote(payload,payload.key);if(payload.action==='depart'){this.record=this.record||this.read();this.record.portable=data.portable;this.startSolo(data.portable);if(!this.persist())throw Error('La visita terminó, pero falta guardar la copia local. Libera espacio y reintenta.');localStorage.removeItem('KANTO_PERSONAL_PENDING');if(UI.kind==='transfer')UI.close(true);UI.toast('Guardado. Ahora juegas en solitario con todo tu progreso.');return;}this.record=this.record||this.read()||{format:'kanto-player',version:1,key:payload.key};this.record.portable=data.portable;this.record.session={room:data.room,key:payload.key,name:data.portable.trainer.name};this.mode='online';this.engine=null;
    if(!this.persist(data))throw Error('La conexión se completó, pero falta guardar su llave. Libera espacio y vuelve a intentarlo.');localStorage.removeItem('KANTO_PERSONAL_PENDING');this.invitation=null;this.install(data,this.record.session);if(payload.action==='host')this.invite();else UI.toast('Llegaste a Pueblo Paleta. Tu equipo y tu historia siguen contigo.');
   }catch(e){
    // Validation errors did not create or modify a world. Transport failures keep the retry locked.
    if(e.httpStatus&&e.httpStatus<500&&e.httpStatus!==409){localStorage.removeItem('KANTO_PERSONAL_PENDING');Coop.offline=false;if(Coop.active)Coop.poll();}
-   UI.toast(e.message);if(Coop.active)this.menu();else this.title();
+   if(this.pending())this.showTransfer(e.name==='AbortError'||e.name==='TypeError'?'El servidor no respondió.':e.message);
+   else if(Coop.active&&payload.action==='join'&&this.mode==='solo')this.joinForm(payload.invite,e.message);
+   else if(Coop.active&&this.mode==='online'&&payload.action!=='depart'&&!e.httpStatus)this.startError(e);
+   else{UI.toast(e.message);if(Coop.active)this.menu();else this.title();}
   }finally{this.changing=false;if(Coop.active&&!this.pending()){clearTimeout(Coop.timer);Coop.timer=setTimeout(()=>Coop.poll(),0);}}
  },
  async leave(){
@@ -100,6 +170,15 @@ const Personal={
  reviewGift(pr){UI.ask('Regalo de '+esc(Coop.state.members.find(m=>m.id===pr.from)?.name),pr.gift.type==='item'?`${pr.gift.qty} × ${pr.gift.name}`:`${pr.gift.name} · Nivel ${pr.gift.level}`,[{label:'Aceptar regalo',fn:async()=>{const r=await Coop.action('respond',{proposal:pr.id,accept:true});if(r)UI.close(true);}},{label:'Rechazar',fn:async()=>{await Coop.action('respond',{proposal:pr.id,accept:false});UI.close(true);}}]);}
 };
 (function(){
+ const close=UI.close;
+ UI.close=function(force=false){
+  if(this.kind==='start-error'||this.kind==='transfer'&&!force&&Personal.pending())return;
+  if(Personal.pending()&&Coop.active&&!force){
+   if(this.kind!=='transfer')Personal.showTransfer(Personal.changing?'':'Confirma la conexión pendiente.');
+   return;
+  }
+  return close.call(this,force);
+ };
  const originalMove=Game.move;Game.move=function(dir){if(Personal.changing||Personal.pending())return;return originalMove.call(this,dir);};
  const originalApi=Coop.api,originalApply=Coop.apply,originalStatus=Coop.status,originalRender=Coop.renderBattle,originalSave=Game.save;
  Personal.remote=async function(payload,key){try{return await originalApi.call(Coop,payload,key)}catch(e){throw e}};
@@ -122,9 +201,9 @@ const Personal={
    if(epoch!==Personal.epoch||this.state&&data.revision<this.state.revision)return;
    const pos=data.members.find(m=>m.id===data.me)?.position;
    if(!pos)throw Error('Esta visita terminó. Recupera tu partida desde Mi partida.');
-   this.acknowledgeMovement(pos);if(typeof MotionClient!=='undefined')MotionClient.ack(flight?.serials?.at(-1)??(!flight&&!this.queue.length?MotionClient.serial:undefined),data);this.lastGood=Date.now();this.lastSyncError=null;this.apply(data);
+   this.acknowledgeMovement(pos);if(typeof MotionClient!=='undefined')MotionClient.ack(flight?.serials?.at(-1)??(!flight&&!this.queue.length?MotionClient.serial:undefined),data);const recovered=this.offline;this.lastGood=Date.now();this.lastSyncError=null;this.apply(data);if(recovered)UI.toast('Conexión recuperada. Ya puedes moverte.');
    if(!data.open&&!this.requestBusy)setTimeout(()=>Personal.leave(),0);
-  }catch(e){if(epoch===Personal.epoch){this.lastSyncError=e.message;if(Date.now()-this.lastGood>4000){this.offline=true;this.status();}}}
+  }catch(e){if(epoch===Personal.epoch){this.lastSyncError=e.message;if(Date.now()-this.lastGood>4000){if(!this.offline)UI.toast('Movimiento en pausa. Intentando recuperar la conexión…');this.offline=true;this.status();}}}
   finally{if(epoch===Personal.epoch){this.polling=false;if(this.active)this.timer=setTimeout(()=>this.poll(),this.offline?1800:this.queue.length?0:Personal.mode==='solo'?300:150);}}
  };
  Coop.apply=function(data,initial=false){const oldRevision=this.state?.revision;originalApply.call(this,data,initial);if(data.portable&&(initial||data.revision!==oldRevision||Personal.mode==='online'))Personal.persist(data);};
@@ -135,7 +214,7 @@ const Personal={
   document.querySelectorAll('[data-personal]').forEach(el=>el.onclick=()=>{const a=el.dataset.personal;if(a==='pvp')this.challenge('pvp');else if(a==='spotted')this.challenge('coop',t.spotted);else if(a==='watch'){this.dismissed=null;this.apply(this.state);}else if(['menu','gift','invite'].includes(a))Personal[a]();else this[a]();});document.querySelectorAll('[data-watch-battle]').forEach(el=>el.onclick=()=>{this.dismissed=null;this.action('watch',{battle:el.dataset.watchBattle});});document.querySelectorAll('[data-personal-mon]').forEach(el=>el.onclick=()=>this.mon(el.dataset.personalMon));if($('personalAccept'))$('personalAccept').onclick=()=>pr.kind==='gift'?Personal.reviewGift(pr):pr.kind==='trade'?this.trade(pr):this.action('respond',{proposal:pr.id,accept:true});if($('personalDecline'))$('personalDecline').onclick=()=>this.action('respond',{proposal:pr.id,accept:false});
  };
  Coop.form=code=>Personal.menu(code);Coop.options=()=>Personal.menu();Coop.invite=()=>Personal.invite();Coop.leave=()=>Personal.leave();Coop.restore=s=>Personal.restore(s);
- UI.title=()=>{Personal.invitation ||=new URLSearchParams(location.hash.slice(1)).get('sala');Personal.title();};
+ UI.title=()=>{Personal.invitation ||=Personal.inviteCode();Personal.title();};
  Game.save=function(notify=true){if(Coop.active){if(Personal.mode==='solo')return Personal.persist(null,notify);return Personal.save(notify);}return originalSave.call(this,notify)};Game.export=()=>Personal.export();
  Coop.renderBattle=function(b,force=false){originalRender.call(this,b,force);const el=$('coopBattle');if(el){el.classList.toggle('singles',b.sides.length===2);el.classList.toggle('doubles',b.sides.length===4);}if(Personal.mode==='solo'&&$('coopDeadline'))$('coopDeadline').textContent='· sin límite de tiempo';};
  if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').then(reg=>{const ready=()=>{Personal.cached=true;if(Coop.active)Coop.status();};const installing=reg.installing;if(reg.active&&!installing)ready();installing?.addEventListener('statechange',()=>{if(installing.state==='activated')ready();});navigator.serviceWorker.ready.then(()=>{if(!installing||installing.state==='activated')ready();});}).catch(()=>{});

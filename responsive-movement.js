@@ -34,6 +34,13 @@ const MotionClient={
  Personal.install=function(data,session){MotionClient.clear();MotionClient.serial=0;return install.call(this,data,session);};
  Game.move=function(dir){
   if(!Coop.active)return move.call(this,dir);
+  if(!UI.opened&&Coop.offline&&Personal.pending?.()){
+   Personal.showTransfer(Personal.changing?'':'Tu conexión necesita confirmación.');
+   return;
+  }
+  if(Coop.offline&&!UI.opened&&Date.now()-(this.lastOfflineNotice||0)>3500){
+   this.lastOfflineNotice=Date.now();UI.toast('Movimiento en pausa. Intentando recuperar la conexión…');
+  }
   if(MotionClient.wait||Coop.queue.length>=4)return;
   const before=Coop.queue.length,clock=MotionClient.clock();let predicted;
   if(this.map.native&&MotionClient.nav){
