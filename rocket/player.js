@@ -1,0 +1,252 @@
+import {digest, readGame, startCore, trainer, validate} from './engine.js';
+
+const el = id => document.getElementById(id);
+const launch = el('launch'), file = el('file'), back = el('back');
+const status = el('status'), saved = el('saved'), volume = el('volume');
+const ctx = el('display').getContext('2d', {alpha:false});
+const frame = ctx.createImageData(240,160);
+const cart = 'game/' + digest;
+let db, slot, game, core, revision = 0, running = false, locked = false, leaving = false;
+if (new URLSearchParams(location.search).get('from') === 'play') back.href = '../play.html';
+
+function openDatabase() {
+  return new Promise((resolve,reject) => {
+    const request = indexedDB.open('KantoRocket', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('local');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = request.onblocked = () => reject(Error('Activa el almacenamiento del navegador y vuelve a intentarlo.'));
+  });
+}
+
+// Check and write a revision inside one transaction so another tab cannot erase a newer save.
+function access(key, value) {
+  return new Promise((resolve,reject) => {
+    const tx = db.transaction('local', value ? 'readwrite' : 'readonly');
+    const store = tx.objectStore('local');
+    let result;
+    tx.onabort = () => reject(Error(locked ? 'Otra pestaña guardó esta partida. Recarga para continuar.' :
+      'No se pudo guardar. Revisa el espacio disponible en tu navegador.'));
+    tx.oncomplete = () => resolve(result);
+    if (value && key === cart) { store.put(value, key); return; }
+    const read = store.get(key);
+    read.onsuccess = () => {
+      result = read.result;
+      if (!value) return;
+      if ((result?.revision || 0) !== revision) {
+        locked = true;
+        tx.abort();
+        return;
+      }
+      store.put({...value, revision:revision+1, time:Date.now()}, key);
+    };
+  });
+}
+
+async function init() {
+  const t = trainer(JSON.parse(localStorage.getItem('KANTO_PERSONAL_V1')), localStorage.getItem('KANTO_PERSONAL_PENDING'));
+  if (!t) {
+    el('welcome').textContent = 'Gana la Liga Pokémon en Kanto para desbloquear esta historia. Si juegas online, elige «Guardar y seguir solo» primero.';
+    return;
+  }
+  slot = 'slot/' + digest + '/' + t.id;
+  el('welcome').textContent = t.name + ', tu aventura de Kanto queda a salvo. Aquí tendrás otra partida con su propio equipo.';
+  db = await openDatabase();
+  const stored = await access(cart);
+  if (stored) {
+    try { game = await validate(stored); } catch { game = null; }
+  }
+  const previous = await access(slot);
+  if (game) {
+    launch.textContent = previous ? 'Continuar historia' : 'Iniciar historia';
+    status.textContent = previous ? 'Guardado en este navegador · ' + new Date(previous.time).toLocaleString('es-CL') :
+      'Usa START para comenzar. Tu progreso se guarda en este navegador.';
+  } else {
+    status.textContent = 'Usa tu copia de Dragonsden 2026. El juego y tu avance quedan en este navegador y en este sitio. No se envían al servidor.';
+  }
+  launch.hidden = false;
+  launch.onclick = () => game ? begin() : file.click();
+  file.onchange = () => { if (file.files[0]) begin(file.files[0]); };
+}
+
+let audio, gain, nextTime = 0;
+function enableSound() {
+  try {
+    if (!audio) {
+      audio = new AudioContext();
+      gain = audio.createGain();
+      gain.connect(audio.destination);
+      volume.value = localStorage.getItem('rocket-volume') || '45';
+      gain.gain.value = volume.value / 100;
+      volume.oninput = () => {
+        gain.gain.value = volume.value / 100;
+        localStorage.setItem('rocket-volume',volume.value);
+      };
+    }
+    audio.resume().catch(()=>{});
+  } catch { volume.disabled = true; }
+}
+function play(samples, rate) {
+  if (audio?.state !== 'running' || !gain || nextTime > audio.currentTime + .14) return;
+  // Some GBA titles change mixer frequency during play.
+  const count = samples.length / 2;
+  const buffer = audio.createBuffer(2, count, rate);
+  for (let c=0; c<2; c++) {
+    const out = buffer.getChannelData(c);
+    for (let i=0; i<count; i++) out[i] = samples[2*i+c] / 32768;
+  }
+  const node = audio.createBufferSource();
+  node.buffer = buffer;
+  node.connect(gain);
+  if (nextTime < audio.currentTime + .005) nextTime = audio.currentTime + .055;
+  node.start(nextTime);
+  nextTime += buffer.duration;
+}
+
+function showError(error) {
+  status.textContent = error.message;
+  status.className = 'error';
+}
+async function begin(selected) {
+  if (launch.disabled) return;
+  enableSound();
+  launch.disabled = true;
+  status.className = '';
+  status.textContent = selected ? 'Comprobando tu archivo…' : 'Preparando la partida…';
+  try {
+    if (selected) {
+      const bytes = await readGame(selected);
+      await access(cart, bytes);
+      game = bytes;
+      launch.textContent = 'Abrir historia';
+    }
+    const previous = await access(slot);
+    revision = previous?.revision || 0;
+    const module = await window.createMgbaModule().catch(() => {
+      throw Error('No se pudo cargar el motor. Revisa tu conexión y vuelve a intentarlo.');
+    });
+    core = startCore(module, game, previous);
+    game = null;
+    el('cover').hidden = true;
+    el('console').hidden = false;
+    resume();
+  } catch (e) {
+    file.value = '';
+    launch.disabled = false;
+    showError(e);
+  }
+}
+
+let saving = Promise.resolve(), lastSave = 0;
+function save() {
+  if (!core || locked) return Promise.resolve(false);
+  lastSave = performance.now();
+  // Capture now, including when the browser is about to hide the tab.
+  let checkpoint;
+  try { checkpoint = core.snapshot(); }
+  catch (e) { saved.textContent = e.message; saved.className = 'error'; return Promise.resolve(false); }
+  saving = saving.then(async () => {
+    if (locked) return false;
+    try {
+      await access(slot, checkpoint);
+      revision++;
+      saved.textContent = 'Guardado · ' + new Date().toLocaleTimeString('es-CL');
+      saved.className = '';
+      return true;
+    } catch (e) {
+      saved.textContent = e.message;
+      saved.className = 'error';
+      if (locked) pause(false);
+      return false;
+    }
+  });
+  return saving;
+}
+
+let lastFrame, animation, elapsed;
+const pressed = new Map();
+const buttons = Array.from(document.querySelectorAll('[data-key]'));
+const shortcuts = {KeyZ:0,KeyX:1,ShiftLeft:2,ShiftRight:2,Enter:3,ArrowRight:4,ArrowLeft:5,ArrowUp:6,ArrowDown:7,KeyW:8,KeyQ:9};
+function refresh() {
+  const keys = new Set(pressed.values());
+  for (const b of buttons) b.classList.toggle('down', keys.has(+b.dataset.key));
+}
+function release(id) { if (pressed.delete(id)) refresh(); }
+for (const b of buttons) {
+  b.oncontextmenu = e => e.preventDefault();
+  b.onpointerdown = e => {
+    if (!running) return;
+    e.preventDefault();
+    b.setPointerCapture(e.pointerId);
+    pressed.set(e.pointerId, +b.dataset.key);
+    refresh();
+  };
+  b.onpointerup = b.onpointercancel = b.onlostpointercapture = e => release(e.pointerId);
+  b.onclick = e => {
+    if (!running || e.detail) return;
+    pressed.set(b, +b.dataset.key);
+    refresh();
+    setTimeout(()=>release(b),110);
+  };
+}
+window.addEventListener('keydown', e => {
+  if (!core || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Escape' && !e.repeat) { toggle(); return; }
+  if (!running || !(e.code in shortcuts) || (e.code==='Enter' && e.target.tagName==='BUTTON')) return;
+  e.preventDefault();
+  pressed.set(e.code, shortcuts[e.code]);
+  refresh();
+});
+window.addEventListener('keyup', e => release(e.code));
+window.addEventListener('blur', () => { pressed.clear(); refresh(); });
+
+function tick(now) {
+  if (!running) return;
+  elapsed += Math.min(Math.max(0,now-lastFrame), core.interval*4);
+  lastFrame = now;
+  let mask = 0;
+  for (const bit of pressed.values()) mask |= 1 << bit;
+  if (elapsed >= core.interval) {
+    while (elapsed >= core.interval) {
+      core.frame(mask, play);
+      elapsed -= core.interval;
+    }
+    frame.data.set(core.pixels());
+    ctx.putImageData(frame,0,0);
+  }
+  if (now-lastSave > 15000) save();
+  animation = requestAnimationFrame(tick);
+}
+function pause(persist = true) {
+  running = false;
+  cancelAnimationFrame(animation);
+  pressed.clear();
+  refresh();
+  audio?.suspend().catch(()=>{});
+  el('pause').textContent = 'Reanudar';
+  el('resume').hidden = locked;
+  if (persist) save();
+}
+function resume() {
+  if (running || locked || leaving) return;
+  document.activeElement?.blur();
+  el('pause').textContent = 'Pausa';
+  el('resume').hidden = true;
+  running = true;
+  enableSound();
+  lastFrame = lastSave = performance.now();
+  elapsed = core.interval;
+  animation = requestAnimationFrame(tick);
+}
+function toggle() { if (running) pause(); else resume(); }
+el('pause').onclick = toggle;
+el('resume').onclick = resume;
+el('leave').onclick = async () => {
+  if (leaving) return;
+  leaving = true;
+  pause(false);
+  if (locked || await save()) location.assign(back.href);
+  else leaving = false;
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden && running) pause(); });
+window.addEventListener('pagehide', () => { if (running) pause(); });
+init().catch(showError);

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101017">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Team Rocket Edition · Historias de Kanto</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./mgba.js" defer></script>
+  <script type="module" src="./player.js"></script>
+</head>
+<body>
+  <main id="cover">
+    <article>
+      <div class="stamp">R</div>
+      <small>HISTORIA ALTERNATIVA</small>
+      <h1>Team Rocket <em>Edition</em></h1>
+      <p id="welcome">Comprobando tu partida de Kanto…</p>
+      <input type="file" id="file" accept=".zip,.gba,application/zip" hidden>
+      <button class="primary" id="launch" hidden>Elegir ZIP o .gba</button>
+      <p id="status" role="status"></p>
+      <a id="back" href="../">← Volver a Kanto</a>
+    </article>
+    <footer>Motor <a href="https://github.com/mgba-emu/mgba" rel="noreferrer">mGBA</a> ·
+      <a href="https://github.com/wasm-gaming/mGBA-wasm" rel="noreferrer">mGBA-wasm 0.3.1</a> ·
+      <a href="https://www.mozilla.org/MPL/2.0/" rel="noreferrer">MPL 2.0</a></footer>
+  </main>
+  <section id="console" hidden>
+    <header><strong>R</strong><b>Team Rocket</b>
+      <label>Volumen <input type="range" aria-label="Volumen" id="volume" min="5" max="100" value="45"></label>
+      <button id="pause">Pausa</button><button id="leave">Guardar y salir</button>
+    </header>
+    <div id="screen">
+      <canvas id="display" width="240" height="160" aria-label="Team Rocket Edition"></canvas>
+      <button id="resume" hidden>Continuar</button>
+    </div>
+    <div class="pad" aria-label="Movimiento">
+      <button data-key="9" class="shoulder">L</button>
+      <div class="cross">
+        <button data-key="6" aria-label="Arriba">▲</button>
+        <button data-key="5" aria-label="Izquierda">◀</button>
+        <i></i>
+        <button data-key="4" aria-label="Derecha">▶</button>
+        <button data-key="7" aria-label="Abajo">▼</button>
+      </div>
+    </div>
+    <div class="buttons" aria-label="Acciones">
+      <button data-key="8" class="shoulder">R</button>
+      <div class="pair"><button data-key="1">B</button><button data-key="0">A</button></div>
+    </div>
+    <div class="system"><button data-key="2">SELECT</button><button data-key="3">START</button></div>
+    <div class="foot"><span id="saved" role="status">Guardado local automático</span>
+      <span class="help">Flechas · Z = A · X = B · Enter = START · Mayús = SELECT · Q / W = L / R</span>
+    </div>
+  </section>
+</body>
+</html>
