@@ -220,5 +220,15 @@ const Personal={
  UI.title=()=>{Personal.invitation ||=Personal.inviteCode();Personal.title();};
  Game.save=function(notify=true){if(Coop.active){if(Personal.mode==='solo')return Personal.persist(null,notify);return Personal.save(notify);}return originalSave.call(this,notify)};Game.export=()=>Personal.export();
  Coop.renderBattle=function(b,force=false){originalRender.call(this,b,force);const el=$('coopBattle');if(el){el.classList.toggle('singles',b.sides.length===2);el.classList.toggle('doubles',b.sides.length===4);}if(Personal.mode==='solo'&&$('coopDeadline'))$('coopDeadline').textContent='· sin límite de tiempo';};
- if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').then(reg=>{const ready=()=>{Personal.cached=true;if(Coop.active)Coop.status();};const installing=reg.installing;if(reg.active&&!installing)ready();installing?.addEventListener('statechange',()=>{if(installing.state==='activated')ready();});navigator.serviceWorker.ready.then(()=>{if(!installing||installing.state==='activated')ready();});}).catch(()=>{});
+ if('serviceWorker'in navigator&&window.isSecureContext){
+  const sw=navigator.serviceWorker;
+  sw.addEventListener('message',({data})=>{
+   if(data?.type==='kanto-ready'&&data.release===window.kantoBuild){Personal.cached=true;if(Coop.active)Coop.status();}
+  });
+  sw.register('./sw.js',{updateViaCache:'none'}).then(()=>sw.ready).then(reg=>{
+   const warm=()=>reg.active?.postMessage({type:'kanto-offline',release:window.kantoBuild});
+   if(window.requestIdleCallback)window.requestIdleCallback(warm,{timeout:5000});else setTimeout(warm,1500);
+   sw.addEventListener('controllerchange',warm);
+  }).catch(()=>{});
+ }
 })();

@@ -1,34 +1,132 @@
-const CACHE='kanto-personal-3.4.0-campo1';
+// The build writes the same release ID into this worker and its three scripts.
+const RELEASE='__KANTO_RELEASE__';
 const ROOT=new URL('./',self.location).href;
-const ENTRY=new URL('play.html',ROOT).href;
+const PAGES=self.location.hostname.endsWith('.github.io');
+const ENTRY=new URL(PAGES?'./':'play',ROOT).href;
+const PREFIX='kanto-personal-';
+const CACHE=PREFIX+'launch-'+RELEASE;
+const urlFor=path=>new URL(path,ROOT).href;
+const core=[ENTRY,...['personal-engine.js','model-engine.js','kanto-game.js'].map(file=>urlFor(file+'?v='+RELEASE))];
+const readyKey=urlFor('.offline-'+RELEASE);
+let warming;
+
+// Storage access may be disabled, contended or out of space. It is never a
+// prerequisite for returning a good network response.
+function bounded(task,ms=1800){
+ let timer;
+ const timeout=new Promise(resolve=>{timer=setTimeout(resolve,ms);});
+ return Promise.race([Promise.resolve().then(task).catch(()=>undefined),timeout]).finally(()=>clearTimeout(timer));
+}
+const openStore=()=>bounded(()=>caches.open(CACHE));
+const read=(cache,key)=>cache&&bounded(()=>cache.match(key));
+async function store(cache,key,r){
+ if(!cache||r.status!==200||r.redirected||/\bno-store\b/i.test(r.headers.get('Cache-Control')||''))return false;
+ // A CDN may still serve the previous page during a rollout. Keep each
+ // offline entry paired with its own scripts.
+ if(key===ENTRY&&(!r.headers.get('content-type')?.includes('text/html')||
+     !(await r.clone().text()).includes("window.kantoBuild='"+RELEASE+"'")))return false;
+ await cache.put(key,r);
+ return true;
+}
+async function download(key,options,ms){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),ms);
+ try{return await fetch(key,{...options,signal:controller.signal});}
+ finally{clearTimeout(timer);}
+}
+async function prime(cache,key){
+ if(await read(cache,key))return true;
+ try {
+  const r=await download(key,{cache:core.includes(key)&&key!==ENTRY?'force-cache':'no-cache'},key===ENTRY?12000:45000);
+  return await store(cache,key,r);
+ }catch{return false;}
+}
 self.addEventListener('install',event=>event.waitUntil((async()=>{
- const cache=await caches.open(CACHE);
- // A patch of this same game version can reuse a complete world cache.
- if(await cache.match(new URL('world-assets.json',ROOT).href) && await cache.match(new URL('personal-engine.js',ROOT).href)) {
-   await self.skipWaiting();return;
- }
- await cache.addAll(['personal-engine.js','model-engine.js'].map(f=>new URL(f,ROOT).href));
- // Pages hosts index.html; the online service hosts the same application at play.html.
- const base=await fetch(ROOT,{cache:'reload'});if(base.ok)await cache.put(ROOT,base);
- for(const name of ['index.html','play.html']){const url=new URL(name,ROOT);try{const r=await fetch(url,{cache:'reload'});if(r.ok&&(r.headers.get('content-type')||'').includes('text/html'))await cache.put(url,r);}catch{}}
- // Download the complete score once, so a first visit to the League also works offline.
- try{
-  const url=new URL('audio/manifest.json',ROOT),r=await fetch(url,{cache:'reload'});
-  if(r.ok){await cache.put(url,r.clone());const manifest=await r.json();
-   const files=[...new Set([...Object.values(manifest.music),...Object.values(manifest.sfx)].map(a=>'audio/'+a.file))];
-   const next=async()=>{for(let file;(file=files.shift());){const u=new URL(file,ROOT);try{const a=await fetch(u);if(a.ok)await cache.put(u,a);}catch{}}};
-   await Promise.all(Array.from({length:4},next));
-  }
- }catch{}
- try{const u=new URL('model-manifest.json',ROOT),r=await fetch(u);if(r.ok){await cache.put(u,r.clone());const manifest=await r.json(),files=[...manifest.assets.map(a=>a.file),...manifest.previewFiles||[]];const next=async()=>{for(let f;(f=files.shift());){try{const u=new URL(f,ROOT),r=await fetch(u);if(r.ok)await cache.put(u,r);}catch{}}};await Promise.all([next(),next()]);}}catch{}
- const u=new URL('world-assets.json',ROOT),r=await fetch(u);if(!r.ok)throw Error('world manifest');await cache.put(u,r.clone());const {files}=await r.json();const queue=[...files];const next=async()=>{for(let f;(f=queue.shift());){const url=new URL(f,ROOT),asset=await fetch(url);if(!asset.ok)throw Error('world asset '+f);await cache.put(url,asset);}};await Promise.all([next(),next(),next(),next()]);
+ const cache=await openStore();
+ if(cache)await bounded(()=>Promise.all(core.map(key=>prime(cache,key))),48000);
  await self.skipWaiting();
 })()));
-self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('kanto-personal-')&&key!==CACHE)await caches.delete(key);await self.clients.claim();})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ await self.clients.claim();
+ // Only retire older game caches after verifying every part of this build.
+ const cache=await openStore();
+ if(cache&&(await Promise.all(core.map(key=>read(cache,key)))).every(Boolean)){
+  await bounded(async()=>{for(const key of await caches.keys())if(key.startsWith(PREFIX)&&key!==CACHE)await caches.delete(key);});
+ }
+})()));
+
+// Walk the optional offline catalogues after the menu is interactive. Parallel
+// tabs share the work. A later visit can resume an interrupted installation.
+async function prepareOffline(){
+ const cache=await openStore();
+ if(!cache)return false;
+ if(await read(cache,readyKey))return true;
+ const files=new Set();
+ async function manifest(file){
+  const key=urlFor(file);
+  if(!await prime(cache,key))throw Error('Missing manifest');
+  return (await read(cache,key)).json();
+ }
+ const world=await manifest('world-assets.json');
+ for(const f of world.files)files.add(f);
+ const music=await manifest('audio/manifest.json');
+ for(const a of [...Object.values(music.music),...Object.values(music.sfx)])files.add('audio/'+a.file);
+ const models=await manifest('model-manifest.json');
+ for(const f of [...models.assets.map(a=>a.file),...(models.previewFiles||[])])files.add(f);
+ const queue=[...core,...Array.from(files,urlFor)];
+ let complete=true;
+ async function next(){
+  while(queue.length){
+   const key=queue.shift();
+   if(!key.startsWith(ROOT)||!await prime(cache,key)){complete=false;break;}
+  }
+ }
+ await Promise.all([next(),next()]);
+ return complete&&store(cache,readyKey,new Response('ok'));
+}
+self.addEventListener('message',event=>{
+ if(event.data?.type!=='kanto-offline'||event.data.release!==RELEASE)return;
+ warming ||=prepareOffline().catch(()=>false).finally(()=>{warming=null;});
+ event.waitUntil(warming.then(ok=>{if(ok)event.source?.postMessage({type:'kanto-ready',release:RELEASE});}));
+});
+
+function assetKey(request){
+ if(request.method!=='GET'||!request.url.startsWith(ROOT))return;
+ const u=new URL(request.url),path=u.pathname.slice(new URL(ROOT).pathname.length);
+ if(request.mode==='navigate'&&(PAGES?['','index.html']:['play','play.html']).includes(path))return ENTRY;
+ if(core.slice(1).includes(u.href))return u.href;
+ if(/^rocket\/episode-|^api\//.test(path))return;
+ if(/^rocket\/(?:index\.html)?$/.test(path))return urlFor(PAGES?'rocket/index.html':'rocket/');
+ if(/^(?:audio|models|model-previews|native-maps|environment)\//.test(path)||['model-manifest.json','world-assets.json'].includes(path))return u.href;
+ if(/^rocket\/(?:engine\.js|player\.js|style\.css|mgba\.js|mgba\.wasm)$/.test(path))return u.href;
+}
+async function deliver(request,key){
+ const cache=await openStore();
+ const hit=await read(cache,key);
+ // Even with an idle connection, a normal return to Kanto requires no network.
+ if(hit&&request.cache!=='reload')return {response:hit};
+ try{
+  const r=await download(request,{},hit?6000:request.mode==='navigate'?12000:45000);
+  if(!r.ok&&hit)return {response:hit};
+  if(r.ok&&cache){
+   // The caller consumes the stream immediately, including on a cache miss.
+   // An explicit reload may pick up a later release. Do not mix its HTML into this one.
+   const write=key===ENTRY&&hit?undefined:store(cache,key,r.clone());
+   return {response:r,write};
+  }
+  return {response:r};
+ }catch{
+  if(hit)return {response:hit};
+  if(request.mode==='navigate')return {response:new Response(
+   '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kanto</title><body style="font:18px system-ui;background:#142942;color:white;margin:10%"><h1>Kanto</h1><p>No se pudo cargar el juego. Comprueba tu conexión. Tus partidas siguen en el navegador.</p><button style="font:inherit;padding:12px" onclick="location.reload()">Reintentar</button></body></html>',
+   {status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}})};
+  return {response:Response.error()};
+ }
+}
 self.addEventListener('fetch',event=>{
- const url=new URL(event.request.url);
- if(event.request.method!=='GET'||url.origin!==self.location.origin||url.pathname.includes('/api/')||!url.href.startsWith(ROOT))return;
- if(url.pathname.includes('/rocket/episode-'))return;
- if(!url.pathname.includes('/rocket/')&&!['document','script'].includes(event.request.destination)&&!url.pathname.includes('/audio/')&&!url.pathname.includes('/models/')&&!url.pathname.includes('/model-previews/')&&!url.pathname.endsWith('/model-manifest.json')&&!url.pathname.includes('/native-maps/')&&!url.pathname.includes('/environment/')&&!url.pathname.endsWith('/world-assets.json'))return;
- event.respondWith((async()=>{const cache=await caches.open(CACHE);try{const r=await fetch(event.request);if(r.ok)await cache.put(event.request,r.clone()).catch(()=>{});return r;}catch{const stored=await cache.match(event.request,{ignoreSearch:true});if(stored)return stored;if(event.request.mode==='navigate'){const fallback=await cache.match(new URL('index.html',ROOT))||await cache.match(ENTRY)||await cache.match(ROOT);if(fallback)return fallback;}return Response.error();}})());
+ const key=assetKey(event.request);
+ if(!key)return;
+ const task=deliver(event.request,key);
+ event.respondWith(task.then(result=>result.response));
+ event.waitUntil(task.then(result=>result.write).catch(()=>{}));
 });

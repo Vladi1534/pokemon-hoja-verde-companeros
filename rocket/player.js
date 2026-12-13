@@ -332,7 +332,7 @@ el('leave').onclick = async () => {
   if (leaving) return;
   leaving = true;
   pause(false);
-  if (locked || await save()) location.assign(back.href);
+  if (locked || await save()) location.replace(back.href);
   else leaving = false;
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden && running) pause(); });
