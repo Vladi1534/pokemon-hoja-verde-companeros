@@ -29,6 +29,67 @@ test('Snorlax capture matches FRLG integer thresholds, status bonuses and all fo
  assert(catchRoll(143,139,139,'','masterball',()=>65535));assert.throws(()=>catchRoll(143,139,0,'','ball'));
  let seed=7,wins=0;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n;};for(let i=0;i<30000;i++)wins+=catchRoll(143,139,1,'slp','superball',random);assert(Math.abs(wins/30000-.3369468)<.015);
 });
+test('FRLG Moltres: actual PS, status, ball, and the four shake checks agree with the bag',()=>{
+ const balls=['ball','superball','ultraball'];
+ for(const [hp,status,limits] of [
+  [150,'',[16643,16643,19784]], [75,'par',[21845,21845,26214]],
+  [6,'',[19784,21845,24965]], [6,'par',[21845,23301,26886]],
+  [1,'par',[21845,23301,26886]], [1,'slp',[23301,26214,29958]]
+ ]){
+  balls.forEach((key,i)=>{
+   const odds=captureOdds(146,150,hp,status,key);
+   assert.equal(odds.threshold,limits[i]);
+   assert.equal(odds.chance,(limits[i]/65536)**4);
+  });
+ }
+ for(const key of balls)for(const status of ['','par','psn','brn','tox','slp','frz']){
+  let prev=0;
+  for(let hp=150;hp>=1;hp--){
+   const current=captureOdds(146,150,hp,status,key);
+   assert(current.chance>=prev);
+   assert.equal(current.threshold,captureOdds(146,150,hp,({psn:'par',brn:'par',tox:'par',frz:'slp'})[status]||status,key).threshold);
+   prev=current.chance;
+  }
+ }
+ for(let pass=0;pass<=4;pass++){
+  let i=0;
+  const a=captureAttempt(146,150,6,'par','ultraball',()=>i++<pass?26885:26886);
+  assert.equal(a.shakes,Math.min(pass,3));assert.equal(a.caught,pass===4);
+  const first={id:'wild',revision:1,log:[]},last={...first,revision:2,log:[
+   '|ball|ultraball|p2a: Moltres|'+a.shakes+'|'+(a.caught?'caught':'escaped'),
+   '|message|'+(a.caught?'¡Pokémon capturado!':'El Pokémon escapó de la Ball.')
+  ]};
+  const frames=replay.frames(first,last,line=>line.split('|')[1]==='message'?line.split('|')[2]:null);
+  assert.deepEqual(frames.map(f=>f.capture?.phase),['throw',...Array(a.shakes).fill('shake'),a.caught?'caught':'escaped']);
+ }
+});
+test('Moltres bag compares damage and status using real HP and upgrades an old save without taking a turn',()=>{
+ const g=game(),s=g.row.state,m=g.member;m.bag.ultraball=9;
+ const b=newBattle(s,{players:[m.id],kind:'coop',encounter:{name:'Moltres',kind:'wild',team:[[146,50]],legendary:true}},Date.now());
+ const target=b.p2.active[0];target.hp=6;target.setStatus('par');refreshBattle(s,b,Date.now());
+ const v=structuredClone(g.state().battle.you);assert.equal(v.captureInfo.hp,6);assert.equal(v.captureInfo.status,'par');
+ assert.equal(v.captureInfo.maxhp,target.maxhp);assert.equal(v.capture.ultraball,(26886/65536)**4);
+ assert.deepEqual(v.captureInfo.balls.ultraball,{healthy:(19784/65536)**4,noStatus:(24965/65536)**4,bestHP:true});
+ assert.equal(v.capture.masterball,1);
+ const original=s.battle.serialized;delete s.battle.views[m.id].captureInfo;
+ const restored=new LocalGame(null,g.snapshot());
+ assert.deepEqual(restored.state().battle.you.captureInfo,v.captureInfo);
+ assert.equal(restored.row.state.battle.serialized,original);assert.equal(restored.member.bag.ultraball,9);
+});
+test('Fuchsia shop: bulk purchases honor funds and capacity, and persist exactly once',()=>{
+ const g=game(),n=visit(g,'fuchsia_shop','shop');g.member.position={...g.member.position,x:n.x+2,y:n.y,dir:'left'};
+ g.member.money=12500;g.member.bag.ultraball=9;
+ const order={action:'buy',item:'ultraball',npc:n.id,qty:10,requestId:crypto.randomUUID()};
+ g.dispatch(order);g.dispatch(order);
+ const restored=new LocalGame(null,g.snapshot());
+ assert.equal(restored.member.money,500);assert.equal(restored.member.bag.ultraball,19);
+ assert.throws(()=>restored.dispatch({...order,qty:1,requestId:crypto.randomUUID()}),/dinero/);
+ assert.equal(restored.member.bag.ultraball,19);
+ g.member.money=200000;g.member.bag.ultraball=9900;
+ const buy=qty=>g.dispatch({...order,qty,requestId:crypto.randomUUID()});
+ assert.throws(()=>buy(100),/Cantidad/);buy(99);
+ assert.equal(g.member.bag.ultraball,9999);assert.throws(()=>buy(1),/Cantidad/);
+});
 test('every native Pokémon Center has a reachable nature nurse beside Joy',()=>{
  const centers=Object.values(world.maps).filter(m=>!m.aliasOf&&/PokemonCenter_1F$/.test(m.native?.name));assert.equal(centers.length,19);
  for(const map of centers){const joy=map.npcs.find(n=>n.role==='heal'),n=map.npcs.find(n=>n.role==='nature');assert(n,map.id);assert(Math.abs(n.x-joy.x)+Math.abs(n.y-joy.y)<=2);const state={progress:{}},seen=new Set(),q=[map.arrival];while(q.length){const p=q.shift(),key=p.x+','+p.y;if(seen.has(key))continue;seen.add(key);for(const [dx,dy]of [[0,1],[0,-1],[1,0],[-1,0]]){const x=p.x+dx,y=p.y+dy;if(walkable(map.id,x,y,state)&&!seen.has(x+','+y))q.push({x,y});}}assert([...seen].some(k=>{const [x,y]=k.split(',').map(Number);return Math.abs(x-n.x)+Math.abs(y-n.y)<=3;}),map.id+' nurse unreachable');}

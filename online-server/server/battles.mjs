@@ -78,6 +78,18 @@ function track(state,b){
 function copyBattleState(m,p){m.hp=hp(p.hp,stats(m).hp);m.status=p.status;m.statusState={};for(const k of ['time','startTime','duration'])if(Number.isFinite(p.statusState?.[k]))m.statusState[k]=p.statusState[k];for(const v of m.moves){const slot=p.baseMoveSlots.find(q=>q.id===move(v.id).slug.replaceAll('-',''));if(slot)v.pp=Math.min(slot.pp,move(v.id).pp);}}
 function persistTeams(state,b){const st=state.battle;for(const [side,owner]of Object.entries(st.owners)){const member=state.members.find(m=>m.id===owner);for(const p of b.getSide(side).pokemon){const m=member.party.find(m=>m.uid===p.set.campaignUid);if(!m)continue;copyBattleState(m,p);if(!st.xpImmediate){gainEV(m,st.evs[m.uid]||{});gainXP(m,st.xp[m.uid]||0);}autoLearn(m);}}
 }
+// The bag uses the same integer calculation as the throw, with real PS
+// rather than the rounded HP bar. Never sample the RNG for a preview.
+function captureView(target){
+ const {hp,maxhp,status,species:{num}}=target;
+ const capture={},info={hp,maxhp,status,balls:{}};
+ for(const key of ['ball','superball','ultraball','masterball']){
+  const at=(health,condition)=>captureOdds(num,maxhp,health,condition,key).chance;
+  capture[key]=at(hp,status);
+  if(key!=='masterball')info.balls[key]={healthy:at(maxhp,''),noStatus:at(hp,''),bestHP:capture[key]===at(1,status)};
+ }
+ return {capture,captureInfo:info};
+}
 export function refreshBattle(state,b,now){
  const st=state.battle;st.healthRevision=1;track(state,b);st.revision++;st.turn=b.turn;st.ended=b.ended;
  if(b.ended&&!st.settled){st.settled=true;if(st.encounter.roamer){const m=state.members.find(m=>m.id===st.owners.p1);if(m.roamer){copyBattleState(m.roamer.mon,b.p2.pokemon[0]);m.roamer.seen=true;}}for(const id of Object.values(st.owners)){const member=state.members.find(m=>m.id===id);if(member)resetEncounterPace(member);}const winning=b.sides.find(s=>s.name===b.winner),owner=winning&&st.owners[winning.id];if(!st.result)st.result=b.winner?(st.kind==='pvp'?'pvp':owner?'victory':'defeat'):'draw';st.winner=owner||null;
@@ -85,7 +97,7 @@ export function refreshBattle(state,b,now){
   else if(st.encounter.kind==='practice'&&owner){for(const id of Object.values(st.owners))campaignFor(state,state.members.find(m=>m.id===id)).progress[st.encounter.flag||'training']=true;st.rewarded=true;}
  }
  st.common={id:st.id,rulesGeneration:b.gen,kind:st.kind,encounter:st.encounter.kind,habitat:st.encounter.habitat,method:st.encounter.method,safari:st.safari||null,title:st.encounter.name,temporary:st.temporary,revision:st.revision,turn:b.turn,ended:b.ended,result:st.result,winner:st.winner,rewarded:st.rewarded,deadline:st.deadline,log:publicEvents(b.log,null,st.xpEvents).map(e=>e.line),events:publicEvents(b.log,null,st.xpEvents),sides:b.sides.map(s=>({id:s.id,trainer:st.owners[s.id]?state.members.find(m=>m.id===st.owners[s.id]).name:s.name,owner:st.owners[s.id]||null,ready:s.isChoiceDone(),trainerLook:st.owners[s.id]?state.members.find(m=>m.id===st.owners[s.id]).avatar:st.encounter.trainerLook||'gentleman',trainerPic:st.owners[s.id]?null:st.encounter.trainerPic,trainerClass:st.owners[s.id]?null:st.encounter.trainerClass,roster:s.pokemon.map(p=>({fainted:p.fainted,status:p.status,active:p.isActive})),active:s.active.filter(Boolean).map(p=>({id:p.species.num,form:p.set.campaignForm,name:p.name,level:p.level,gender:p.gender,cloneVariant:!!p.set.cloneVariant,hp:Math.ceil(100*hp(p.hp,p.maxhp)/p.maxhp),status:p.status,fainted:p.fainted}))}))};
- st.views={};for(const [side,id]of Object.entries(st.owners)){const s=b.getSide(side),r=s.activeRequest;const pending=st.pendingClones?.[id],clone=pending&&state.members.find(m=>m.id===id).box.find(m=>m.uid===pending.uid);st.views[id]={side,pendingClone:clone?{uid:clone.uid,name:clone.nickname||species(clone.species).name,species:clone.species,level:clone.level,ready:st.ended||st.turn>pending.turn}:null,cloneUsed:!!st.cloneUsed?.[id],events:publicEvents(b.log,side,st.xpEvents),ready:s.isChoiceDone(),forceSwitch:!!r?.forceSwitch,wait:!!r?.wait,moves:(r?.active?.[0]?.moves||[]).map(m=>({...m,type:b.dex.moves.get(m.id).type,category:b.dex.moves.get(m.id).category,power:b.dex.moves.get(m.id).basePower,accuracy:b.dex.moves.get(m.id).accuracy})),capture:st.encounter.kind==='wild'&&b.p2.active[0]?.hp>0?Object.fromEntries(['ball','superball','ultraball','masterball'].map(key=>[key,captureOdds(b.p2.active[0].species.num,b.p2.active[0].maxhp,b.p2.active[0].hp,b.p2.active[0].status,key).chance])):null,trapped:!!r?.active?.[0]?.trapped,team:s.pokemon.map(p=>({ ...battleProgress(state,st,id,p),uid:p.set.campaignUid,id:p.species.num,form:p.set.campaignForm,name:p.name,cloneVariant:!!p.set.cloneVariant,active:p.isActive,fainted:p.fainted,hp:hp(p.hp,p.maxhp),maxHp:p.maxhp,status:p.status,pp:p.moveSlots.map(m=>({id:m.id,pp:m.pp,maxpp:m.maxpp}))}))};}
+ st.views={};for(const [side,id]of Object.entries(st.owners)){const s=b.getSide(side),r=s.activeRequest;const pending=st.pendingClones?.[id],clone=pending&&state.members.find(m=>m.id===id).box.find(m=>m.uid===pending.uid);st.views[id]={side,pendingClone:clone?{uid:clone.uid,name:clone.nickname||species(clone.species).name,species:clone.species,level:clone.level,ready:st.ended||st.turn>pending.turn}:null,cloneUsed:!!st.cloneUsed?.[id],events:publicEvents(b.log,side,st.xpEvents),ready:s.isChoiceDone(),forceSwitch:!!r?.forceSwitch,wait:!!r?.wait,moves:(r?.active?.[0]?.moves||[]).map(m=>({...m,type:b.dex.moves.get(m.id).type,category:b.dex.moves.get(m.id).category,power:b.dex.moves.get(m.id).basePower,accuracy:b.dex.moves.get(m.id).accuracy})),...(st.encounter.kind==='wild'&&b.p2.active[0]?.hp>0?captureView(b.p2.active[0]):{capture:null}),trapped:!!r?.active?.[0]?.trapped,team:s.pokemon.map(p=>({ ...battleProgress(state,st,id,p),uid:p.set.campaignUid,id:p.species.num,form:p.set.campaignForm,name:p.name,cloneVariant:!!p.set.cloneVariant,active:p.isActive,fainted:p.fainted,hp:hp(p.hp,p.maxhp),maxHp:p.maxhp,status:p.status,pp:p.moveSlots.map(m=>({id:m.id,pp:m.pp,maxpp:m.maxpp}))}))};}
  if(b.gameType==='doubles')doubleView(st,b);
  st.serialized=JSON.stringify(b.toJSON());
 }
@@ -133,7 +145,17 @@ export function migrateHealth(state){
  for(const m of state.members){for(const p of [...m.party||[],...m.box||[],...m.daycare?.mons||[]])if(Number.isInteger(p.hp)&&p.hp<0){p.hp=0;changed=true;}}
  const current=state.battle;
  for(const st of new Set([...Object.values(state.battles||{}),...(current?[current]:[])])){
-  if(st.healthRevision===1||!st.serialized)continue;
+  if(!st.serialized)continue;
+  if(st.healthRevision===1){
+   // Upgrade only the saved preview, without taking a turn or replaying events.
+   if(!st.ended&&st.encounter?.kind==='wild'){
+    for(const view of Object.values(st.views||{}))if(view.capture&&!view.captureInfo){
+     const target=resume({battle:st}).p2.active[0];
+     if(target?.hp>0){Object.assign(view,captureView(target));changed=true;}
+    }
+   }
+   continue;
+  }
   state.battle=st;const b=resume(state);let knockout=false;
   for(const side of b.sides)for(const p of side.pokemon){
    if(p.hp>0&&!p.fainted&&p.faintQueued&&!b.faintQueue.some(e=>e.target===p)){p.faintQueued=false;p.subFainted=false;}

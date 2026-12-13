@@ -9,11 +9,85 @@ const TrainerServices={
   document.querySelectorAll('[data-clinic-mon]').forEach(b=>b.onclick=()=>this.nature(n,b.dataset.clinicMon));$('clinicNature').onchange=()=>this.nature(n,mon.uid,$('clinicNature').value);
   $('clinicApply').onclick=async()=>{if(await Coop.action('nature_change',{npc:n.id,mon:mon.uid,nature:selected})){Audio.effect('heal');this.nature(n,mon.uid,selected);}};
  },
+ percent(chance){return (100*chance).toLocaleString('es-CL',{minimumFractionDigits:chance===1?0:2,maximumFractionDigits:2})+' %';},
  shop(n,key=null){
-  const t=Coop.state.trainer,stock=PersonalEngine.shopStock(n),selected=stock.includes(key)?key:stock[0],item=Coop.state.catalog[selected];
-  UI.open('department-shop',UI.top(n.name,PersonalEngine.shopTitles[n.data.stock]||'TIENDA POKÉMON')+`<div class="shop-department"><div class="shop-stock">${stock.map(key=>{const i=Coop.state.catalog[key];return `<button data-stock="${key}" aria-pressed="${key===selected}"><b>${esc(i.name)}</b><span>₽ ${i.price.toLocaleString('es-CL')}</span></button>`;}).join('')}</div><section class="shop-detail"><div class="shop-item-icon">${HGInterface.image('items',selected)}</div><h3>${esc(item.name)}</h3><p>${esc(HGInterface.description({...item,key:selected}))}</p><small>Tienes ${t.bag[selected]||0} en la mochila</small><label>Cantidad<select id="shopQuantity">${[1,5,10].map(q=>`<option value="${q}">${q}</option>`).join('')}</select></label><button id="shopBuy" class="primary" ${t.money<item.price?'disabled':''}>Comprar · ₽ ${item.price.toLocaleString('es-CL')}</button></section></div>${this.footer()}`);
-  document.querySelectorAll('[data-stock]').forEach(b=>b.onclick=()=>this.shop(n,b.dataset.stock));$('shopQuantity').onchange=()=>{$('shopBuy').textContent='Comprar · ₽ '+(item.price*+$('shopQuantity').value).toLocaleString('es-CL');$('shopBuy').disabled=t.money<item.price*+$('shopQuantity').value;};
-  $('shopBuy').onclick=async()=>{if(await Coop.action('buy',{npc:n.id,item:selected,qty:+$('shopQuantity').value})){Audio.effect('item');this.shop(n,selected);}};
+  const stock=PersonalEngine.shopStock(n),size=5,pages=Math.ceil(stock.length/size);
+  const selected=stock.includes(key)?key:stock[0],page=Math.floor(stock.indexOf(selected)/size);
+  const list=stock.slice(page*size,page*size+size),catalog=Coop.state.catalog;
+  const title=PersonalEngine.shopTitles[n.data?.stock]||'Objetos de viaje';
+  const money=v=>'₽ '+v.toLocaleString('es-CL');
+  const icon=k=>{
+   const art=HGInterface.image('items',k);
+   if(!art.includes('hg-placeholder'))return art;
+   if(k==='superrepel')return HGInterface.image('items','repel');
+   return HGInterface.image('pockets',catalog[k].pocket||'items');
+  };
+  UI.open('department-shop',CartridgeScreens.head('Tienda','<span id="shopCash"></span>')+`
+   <div class="mart-section">
+    <b>${esc(title)}</b>
+    ${pages>1?`<button id="shopPrev" aria-label="Página anterior" ${page?'':'disabled'}>◀</button><span>${page+1} / ${pages}</span><button id="shopNext" aria-label="Página siguiente" ${page+1<pages?'':'disabled'}>▶</button>`:''}
+   </div>
+   <div class="cart-bag-list mart-stock" role="group" aria-label="Artículos en venta">
+    ${list.map(k=>`<button data-stock="${k}" aria-pressed="${k===selected}">
+      <i class="cart-list-arrow" aria-hidden="true">▶</i>${icon(k)}<b>${esc(catalog[k].name)}</b><span>${money(catalog[k].price)}</span>
+    </button>`).join('')}
+    ${Array.from({length:size-list.length},()=>'<div class="cart-bag-empty" aria-hidden="true">—</div>').join('')}
+   </div>
+   <section class="cart-bag-description mart-info" aria-live="polite">
+    <div id="shopIcon"></div><section><strong id="shopName"></strong><p id="shopDetail"></p></section>
+   </section>
+   <footer class="cart-bag-footer mart-footer">
+    <div class="mart-qty">
+     <button id="shopLess" aria-label="Quitar uno">−</button>
+     <select id="shopQuantity" aria-label="Cantidad"></select>
+     <button id="shopMore" aria-label="Agregar uno">+</button>
+    </div>
+    <button id="shopBuy" class="primary"><span id="shopAction">Comprar</span><b id="shopTotal"></b></button>
+    <button data-action="close">Salir</button>
+   </footer>`);
+  const buy=$('shopBuy'),qty=$('shopQuantity'),less=$('shopLess'),more=$('shopMore');
+  const buttons=[...$('modal').querySelectorAll('[data-stock]')];
+  let current=selected,limit=0,busy=false;
+  const total=()=>{
+   const count=Number(qty.value),amount=count*catalog[current].price;
+   less.disabled=busy||count<=1;more.disabled=busy||count>=limit;qty.disabled=busy||limit<=1;
+   buy.disabled=busy||!count||count>limit;
+   $('shopTotal').textContent=money(amount);
+   $('shopAction').textContent=busy?'Comprando…':limit?'Comprar':(Coop.state.trainer.bag[current]||0)>=9999?'Sin espacio':'Falta dinero';
+  };
+  const show=k=>{
+   current=k;
+   const t=Coop.state.trainer,i=catalog[k],owned=t.bag[k]||0;
+   limit=Math.max(0,Math.min(99,9999-owned,Math.floor(t.money/i.price)));
+   $('shopCash').textContent=money(t.money);
+   buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stock===k)));
+   $('shopName').textContent=i.name+' · En mochila ×'+owned;
+   $('shopIcon').innerHTML=icon(k);
+   $('shopDetail').textContent=HGInterface.description.call({battle:null},{...i,key:k});
+   qty.innerHTML=Array.from({length:Math.max(1,limit)},(_,j)=>`<option value="${j+1}">×${j+1}</option>`).join('');
+   total();
+  };
+  for(const b of buttons)b.onclick=()=>{if(!busy&&current!==b.dataset.stock){Audio.effect('menu');show(b.dataset.stock);}};
+  if(pages>1){
+   $('shopPrev').onclick=()=>{if(!busy)this.shop(n,stock[(page-1)*size]);};
+   $('shopNext').onclick=()=>{if(!busy)this.shop(n,stock[(page+1)*size]);};
+  }
+  qty.onchange=total;
+  less.onclick=()=>{qty.selectedIndex--;total();};
+  more.onclick=()=>{qty.selectedIndex++;total();};
+  buy.onclick=async()=>{
+   if(busy||buy.disabled)return;
+   busy=true;total();
+   try{
+    if(await Coop.action('buy',{npc:n.id,item:current,qty:Number(qty.value)}))Audio.effect('item');
+   }finally{
+    busy=false;
+    if(buy.isConnected&&UI.opened)show(current);
+   }
+  };
+  show(selected);
+  clearTimeout(UI.focusTimer);
+  buttons.find(b=>b.dataset.stock===selected)?.focus({preventScroll:true});
  },
  teach(item,n=null,uid=null){
   const id=n?n.data.move:item.teach,t=Coop.state.trainer,mon=t.party.find(m=>m.uid===uid),name=n?'Contraataque':item.name;
@@ -39,7 +113,28 @@ const TrainerServices={
  Coop.shop=n=>TrainerServices.shop(n);
  Coop.apply=function(data,initial){const r=apply.call(this,data,initial);TrainerServices.update();return r;};
  HGInterface.entries=function(){return entries.call(this).map(i=>i.key==='bicycle'?{...i,passive:false}:i);};
- HGInterface.description=function(i){if(i?.rate&&this.battle?.you?.capture?.[i.key]!==undefined)return description.call(this,i)+' Probabilidad ahora: '+(this.battle.you.capture[i.key]*100).toLocaleString('es-CL',{maximumFractionDigits:2})+'%. Cambia con los PS y el estado del rival.';if(i?.key==='coin_case')return `${description.call(this,i)} Tienes ${Coop.state.trainer.coins||0} fichas.`;return description.call(this,i);};
+ HGInterface.description=function(i){
+  if(i?.rate){
+   const v=this.battle?.you,chance=v?.capture?.[i.key],info=v?.captureInfo;
+   if(i.key==='masterball')return 'Captura garantizada (100 %) en encuentros salvajes.';
+   const factor='×'+i.rate.toLocaleString('es-CL');
+   if(chance===undefined)return ({
+    ball:'Factor de captura ×1. La Ball básica para Pokémon salvajes.',
+    superball:'Factor de captura ×1,5. Mejora la captura frente a la Poké Ball.',
+    ultraball:'Factor de captura ×2. Es la más eficaz de las tres que venden en tiendas.'
+   })[i.key]||description.call(this,i);
+   const pct=TrainerServices.percent,detail=info?.balls[i.key];
+   const first='Factor '+factor+' · Captura '+pct(chance);
+   if(!detail)return first;
+   const status=({par:'Parálisis ×1,5',psn:'Veneno ×1,5',tox:'Veneno grave ×1,5',brn:'Quemadura ×1,5',slp:'Sueño ×2',frz:'Congelación ×2'})[info.status];
+   const hp='PS '+info.hp+'/'+info.maxhp+' · '+(status||'Sin estado');
+   const before=status?'Sin estado '+pct(detail.noStatus):'Con PS completos '+pct(detail.healthy);
+   const tip=detail.bestHP?'Bajar más los PS ya no ayuda.':'Menos PS mejoran la captura.';
+   return ['Ball '+factor+' · '+hp,'Captura '+pct(chance)+' ('+before.toLowerCase()+')',chance===1?'Captura segura.':tip].join('\n');
+  }
+  if(i?.key==='coin_case')return `${description.call(this,i)} Tienes ${Coop.state.trainer.coins||0} fichas.`;
+  return description.call(this,i);
+ };
  HGInterface.use=async function(i,b){
   if(i?.key==='bicycle'){UI.close(true);return TrainerServices.bicycle();}
   if(i?.teach){if(b)return UI.toast('Las MT se usan fuera del combate.');return TrainerServices.teach(i);}

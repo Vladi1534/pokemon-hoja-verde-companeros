@@ -49,12 +49,15 @@ var BattleReplay=(()=>{
     messages=[`${p[4]} ganó ${p[5]} puntos de experiencia.`];push(null,950);continue;
    }
 
+   // The simulator also logs a generic result for text-only clients.
+   if(kind==='message'&&lines[ix-1]?.startsWith('|ball|')&&
+      ['El Pokémon escapó de la Ball.','¡Pokémon capturado!'].includes(p[2]))continue;
    if(kind==='ball'){
     const capture={side:sideOf(p[3]),key:p[2],shakes:Number(p[4]),caught:p[5]==='caught'||p[5]==='copied',copied:p[5]==='copied'};
     messages=['Lanzaste '+(({ball:'una Poké Ball',superball:'una Super Ball',ultraball:'una Ultra Ball',masterball:'la Master Ball',safariball:'una Safari Ball',cloneball:'una Clon Ball'})[p[2]]||'una Ball')+'.'];
     push(null,700,'capture');out.at(-1).capture={...capture,phase:'throw'};
     for(let i=0;i<capture.shakes;i++){messages=['…'];push(null,450);out.at(-1).capture={...capture,phase:'shake'};}
-    messages=[capture.copied?(next.encounter==='wild'?'¡Copia completada! El original sigue en combate.':'¡Copia completada! El original sigue con su entrenador.'):capture.caught?'¡Capturado!':capture.shakes?'¡Se escapó de la Ball!':'¡Se liberó enseguida!'];push(null,650);out.at(-1).capture={...capture,phase:capture.copied?'copied':capture.caught?'caught':'escaped'};continue;
+    messages=[capture.copied?(next.encounter==='wild'?'¡Copia completada! El original sigue en combate.':'¡Copia completada! El original sigue con su entrenador.'):capture.caught?'¡Capturado!':['¡Se liberó enseguida!','¡Se escapó al primer movimiento!','¡Casi lo tenías! Se movió dos veces.','¡Por poco! Se liberó al tercer movimiento.'][capture.shakes]||'¡Se escapó de la Ball!'];push(null,650);out.at(-1).capture={...capture,phase:capture.copied?'copied':capture.caught?'caught':'escaped'};continue;
    }
    if(kind==='move'){
     const moveId=String(p[3]).toLowerCase().replace(/[^a-z]/g,'');
