@@ -39,7 +39,7 @@ const TrainerServices={
  Coop.shop=n=>TrainerServices.shop(n);
  Coop.apply=function(data,initial){const r=apply.call(this,data,initial);TrainerServices.update();return r;};
  HGInterface.entries=function(){return entries.call(this).map(i=>i.key==='bicycle'?{...i,passive:false}:i);};
- HGInterface.description=function(i){if(i?.rate&&this.battle?.you?.capture?.[i.key]!==undefined)return description.call(this,i)+' Probabilidad ahora: '+Math.round(this.battle.you.capture[i.key]*100)+'%. Cambia con los PS y el estado del rival.';if(i?.key==='coin_case')return `${description.call(this,i)} Tienes ${Coop.state.trainer.coins||0} fichas.`;return description.call(this,i);};
+ HGInterface.description=function(i){if(i?.rate&&this.battle?.you?.capture?.[i.key]!==undefined)return description.call(this,i)+' Probabilidad ahora: '+(this.battle.you.capture[i.key]*100).toLocaleString('es-CL',{maximumFractionDigits:2})+'%. Cambia con los PS y el estado del rival.';if(i?.key==='coin_case')return `${description.call(this,i)} Tienes ${Coop.state.trainer.coins||0} fichas.`;return description.call(this,i);};
  HGInterface.use=async function(i,b){
   if(i?.key==='bicycle'){UI.close(true);return TrainerServices.bicycle();}
   if(i?.teach){if(b)return UI.toast('Las MT se usan fuera del combate.');return TrainerServices.teach(i);}

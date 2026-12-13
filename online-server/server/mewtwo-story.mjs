@@ -14,7 +14,7 @@ export function mewtwoInteract(s,m,p,n,input={}){
   f.clone_remote=true;
   if(!m.rewards.clone_first_charge){m.rewards.clone_first_charge=true;m.bag.cloneball=(m.bag.cloneball||0)+1;}
   if(input.recharge){const quantity=Number(input.quantity||1);if(!Number.isInteger(quantity)||quantity<1||quantity>CLONE_CAPACITY)throw Error('Elige una o dos cargas.');if((m.bag.cloneball||0)+quantity>CLONE_CAPACITY)throw Error('El dispositivo admite dos Clon Balls.');if(m.money<CLONE_COST*quantity)throw Error('No tienes suficiente dinero para la recarga.');m.money-=CLONE_COST*quantity;m.bag.cloneball=(m.bag.cloneball||0)+quantity;}
-  return {cloningLab:true,charges:m.bag.cloneball||0,cost:CLONE_COST,capacity:CLONE_CAPACITY,text:'El laboratorio queda a tu cargo. Cada Clon Ball copia un Pokémon de un entrenador con el mismo nivel, IV, EV, naturaleza, habilidad y movimientos, y devuelve el original intacto. La captura consume un turno; recibirlo en el equipo consume otro. Solo una captura por combate y una copia de cada ejemplar original.'};
+  return {cloningLab:true,charges:m.bag.cloneball||0,cost:CLONE_COST,capacity:CLONE_CAPACITY,text:'El laboratorio queda a tu cargo. Cada Clon Ball copia al Pokémon de un entrenador o a un legendario salvaje, incluso con todos sus PS. Clonar consume un turno y recibir al clon en el equipo consume otro. Solo una copia por combate y por ejemplar.'};
  }
 }
 export function cloneMemory(n,party=[],rewards={}){

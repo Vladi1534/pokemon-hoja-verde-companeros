@@ -2,7 +2,7 @@ import {afterStoryBattle} from './postleague.mjs';
 import {resetEncounterPace} from './encounter-pace.mjs';
 import {trainerChoice} from './trainer-ai.mjs';
 import {Battle, Dex, Pokemon} from '@pkmn/sim';
-import {createClone,donorKey,nameClone} from './clones.mjs';
+import {createClone,donorKey,legendaryDonor,nameClone} from './clones.mjs';
 import {createMon,initializeMember,toSet,heal,stats,gainXP,gainEV,autoLearn,species,threshold,move,addMon,catchRoll,captureAttempt,captureOdds,shakeOdds,rollShakes,rng,items,useItem} from './creatures.mjs';
 import {victory,campaignFor,world,encounter} from './campaign.mjs';
 for (const generation of [3,4]) if(!Dex.formats.get('gen'+generation+'companerosmulti').exists) Dex.formats.extend([
@@ -157,20 +157,22 @@ export function battleItem(state,member,input,now){const {st,b,s}=ready(state,me
  else if(item.boost||item.volatile||item.sideCondition){const active=s.active[0];if(input.mon&&input.mon!==active.set.campaignUid)throw Error('El objeto se usa sobre tu Pokémon activo.');if(item.boost&&(active.boosts[item.boost]||0)>=6||item.volatile&&active.volatiles[item.volatile]||item.sideCondition&&s.sideConditions[item.sideCondition])throw Error('Ese objeto ya no tendrá efecto.');member.bag[input.item]--;b.add('message','Usaste '+item.name+'.');if(item.boost)b.boost({[item.boost]:1},active);if(item.volatile)active.addVolatile(item.volatile);if(item.sideCondition)s.addSideCondition(item.sideCondition);}
  else if(item.cloneBall){
   if(!campaignFor(state,member).progress.clone_remote)throw Error('Activa primero el dispositivo en el laboratorio de Isla Nueva.');
-  if(st.kind==='pvp'||!['trainer','league'].includes(st.encounter.kind)||!st.npc)throw Error('La Clon Ball solo funciona contra entrenadores NPC.');
+  const legend=legendaryDonor(st.encounter);
+  if(st.kind==='pvp'||(!legend&&(!['trainer','league'].includes(st.encounter.kind)||!st.npc)))throw Error('La Clon Ball solo funciona con Pokémon de entrenadores NPC y legendarios salvajes.');
   if(st.cloneUsed?.[member.id])throw Error('El dispositivo ya se utilizó en este combate.');
   if(member.box.length>=180)throw Error('Deja una casilla libre en el PC para recibir el clon.');
   const second=b.gameType==='doubles'&&input.target==='p4';
   const enemy=b.sides.find(q=>q.id===(second?'p2':input.target||s.foe.id)&&!st.owners[q.id]),target=enemy?.active[second?1:0];
   if(!target||target.fainted||target.hp<=0)throw Error('Elige un Pokémon rival que siga combatiendo.');
   const original=st.model[enemy.id].find(m=>m.uid===target.set.campaignUid),slot=target.set.campaignSlot??st.model[enemy.id].indexOf(original);
-  const key=donorKey(st.npc,enemy.id,slot,original.species);
-  if(member.rewards[key])throw Error('Ya clonaste este ejemplar. Su entrenador recuerda lo ocurrido.');
-  const clone=createClone(original,{npc:st.npc,trainer:st.encounter.name,side:enemy.id,slot,owner:member.id});
+  if(legend&&(enemy.id!=='p2'||slot!==0||original.species!==legend.species))throw Error('Elige al legendario salvaje.');
+  const key=legend?.key??donorKey(st.npc,enemy.id,slot,original.species);
+  if(member.rewards[key])throw Error(legend?'Ya clonaste a este legendario en tu partida.':'Ya clonaste este ejemplar. Su entrenador recuerda lo ocurrido.');
+  const clone=createClone(original,{npc:legend?.npc??st.npc,trainer:st.encounter.name,side:enemy.id,slot,owner:member.id});
   member.bag[input.item]--;member.rewards[key]=true;member.caught[clone.species]=true;member.box.push(clone);
   (st.cloneUsed||={})[member.id]=true;(st.pendingClones||={})[member.id]={uid:clone.uid,turn:b.turn};
   b.add('ball','cloneball',target,3,'copied');
-  b.add('message','¡La Clon Ball capturó los datos de '+target.name+'! El original vuelve intacto a su entrenador.');
+  b.add('message',legend?'¡Clonaste a '+target.name+'! El original sigue en combate.': '¡La Clon Ball capturó los datos de '+target.name+'! El original vuelve intacto a su entrenador.');
   b.add('message','El clon está a salvo en tu PC. Podrás ponerle un mote y recibirlo después de este turno.');
  }
  else{if(item.vitamin||item.teach||item.held||item.sourceItemId)throw Error('Usa ese objeto fuera del combate.');const p=s.pokemon.find(p=>p.set.campaignUid===input.mon);if(!p)throw Error('Elige un Pokémon de tu equipo.');const m=structuredClone(member.party.find(m=>m.uid===input.mon));m.hp=p.hp;m.status=p.status;const oldHp=p.hp,oldStatus=p.status;useItem(member,input.item,m);p.hp=m.hp;p.status=m.status;if(!p.status)p.statusState={};if(p.fainted&&p.hp>0){p.fainted=false;p.faintQueued=false;p.subFainted=false;p.switchFlag=false;s.pokemonLeft=s.pokemon.filter(q=>!q.fainted).length;}b.add('message','Usaste '+item.name+'.');if(p.hp>oldHp)b.add('-heal',p,p.getHealth,'[from] item: '+item.name);if(oldStatus&&!p.status)b.add('-curestatus',p,oldStatus,'[from] item: '+item.name);}

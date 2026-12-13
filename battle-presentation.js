@@ -54,7 +54,7 @@ var BattleReplay=(()=>{
     messages=['Lanzaste '+(({ball:'una Poké Ball',superball:'una Super Ball',ultraball:'una Ultra Ball',masterball:'la Master Ball',safariball:'una Safari Ball',cloneball:'una Clon Ball'})[p[2]]||'una Ball')+'.'];
     push(null,700,'capture');out.at(-1).capture={...capture,phase:'throw'};
     for(let i=0;i<capture.shakes;i++){messages=['…'];push(null,450);out.at(-1).capture={...capture,phase:'shake'};}
-    messages=[capture.copied?'¡Copia completada! El original sigue con su entrenador.':capture.caught?'¡Capturado!':capture.shakes?'¡Se escapó de la Ball!':'¡Se liberó enseguida!'];push(null,650);out.at(-1).capture={...capture,phase:capture.copied?'copied':capture.caught?'caught':'escaped'};continue;
+    messages=[capture.copied?(next.encounter==='wild'?'¡Copia completada! El original sigue en combate.':'¡Copia completada! El original sigue con su entrenador.'):capture.caught?'¡Capturado!':capture.shakes?'¡Se escapó de la Ball!':'¡Se liberó enseguida!'];push(null,650);out.at(-1).capture={...capture,phase:capture.copied?'copied':capture.caught?'caught':'escaped'};continue;
    }
    if(kind==='move'){
     const moveId=String(p[3]).toLowerCase().replace(/[^a-z]/g,'');

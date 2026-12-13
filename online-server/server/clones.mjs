@@ -1,5 +1,16 @@
 import {heal,nickname} from './creatures.mjs';
 export function donorKey(npc,side,slot,species){return `cloned_${npc}_${side}_${slot}_${species}`;}
+// Encounters come from the campaign. A roaming legendary can change routes
+// and a stationary one can be challenged again, but each has just one donor ID.
+export function legendaryDonor(enc){
+ if(enc?.kind!=='wild'||enc.safari||enc.team?.length!==1)return null;
+ const species=enc.team[0][0];
+ if(!(enc.legendary&&[144,145,146,150].includes(species)||
+      enc.roamer&&[243,244,245].includes(species)||
+      enc.captureFlag==='mewtwo_owned'&&species===150))return null;
+ const npc='wild_legend_'+species;
+ return {npc,species,key:donorKey(npc,'p2',0,species)};
+}
 export function createClone(original,{npc,trainer,side,slot,owner}){
  const clone=structuredClone(original);
  Object.assign(clone,{uid:crypto.randomUUID(),ot:owner,pending:[],clone:{version:1,donorId:npc,donorName:trainer,side,slot,species:original.species,serial:crypto.randomUUID()}});
