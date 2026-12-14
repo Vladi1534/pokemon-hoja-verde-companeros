@@ -1,0 +1,192 @@
+/* The original handheld control nodes also drive the wide console. */
+#advanceShell{display:contents}
+.hardware,#topSlots,.state-shortcuts{display:none}
+#topSlots svg,#topAccount svg,#stateButton svg{width:18px;height:18px;flex:none}
+#topAccount,.full-layout #topSlots,.handheld #topSlots{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.hg-edition .top-actions #topAccount{background:linear-gradient(#7665c0,#4f408e);border-color:#baaff1}
+.hg-edition .top-actions #topAccount.account-known{background:linear-gradient(#317675,#235458);border-color:#83cac2}
+body.handheld .topbar,body.handheld .top-actions{gap:5px}
+body.handheld #topSlots,body.handheld #topAccount{height:33px;min-width:34px;padding:0 7px;border-radius:10px}
+body.handheld #topSlots span,body.handheld #topAccount span{display:none}
+body.handheld .top-actions #onlineButton{max-width:80px;padding:4px 7px;white-space:normal}
+body.handheld .brand{gap:4px}
+body.handheld .brand .wordmark{font-size:clamp(11px,3.5vw,15px)}
+@media(max-width:370px){body.handheld .brandball{display:none}}
+@media(max-height:520px) and (orientation:landscape){body.handheld #topAccount,body.handheld #topSlots{height:27px}}
+body.full-layout:not(.handheld) .mobile-controls{display:none!important}
+body.hg-edition:not(.handheld){background:radial-gradient(ellipse at 50% 30%,#3b3f67 0%,#1b233f 55%,#101428 100%);min-height:100svh}
+body.hg-edition:not(.handheld):not(.full-layout) .app{width:min(99vw,max(920px,calc((100dvh - 136px)*1.951)),1900px);max-width:99vw;padding:0;margin:0 auto}
+body.hg-edition:not(.handheld):not(.full-layout) .topbar,body.hg-edition:not(.handheld):not(.full-layout) .underbar,body.hg-edition:not(.handheld):not(.full-layout) .footer{width:94%;margin:auto}
+body.hg-edition:not(.handheld):not(.full-layout) .topbar{min-height:63px;gap:8px}
+body.hg-edition:not(.handheld):not(.full-layout) .top-actions{gap:6px;justify-content:flex-end}
+body.hg-edition:not(.handheld):not(.full-layout) .section-head,body.hg-edition:not(.handheld):not(.full-layout) #saveNote,body.hg-edition:not(.handheld):not(.full-layout) .quest{display:none!important}
+body.hg-edition:not(.handheld):not(.full-layout) .top-actions button{font-size:13px;min-height:36px;padding:7px 12px;border:1px solid #9195b360;background:#41486575;box-shadow:inset 0 1px #ffffff14;border-radius:10px}
+body.hg-edition:not(.handheld):not(.full-layout) .top-actions button:hover{filter:brightness(1.2)}
+body.hg-edition:not(.handheld):not(.full-layout) .top-actions [data-action=settings]{width:36px;padding:8px}
+body.hg-edition:not(.handheld):not(.full-layout) .top-actions #onlineButton{background:#272f4f;color:white;border-color:#818aa3}
+body.hg-edition:not(.handheld):not(.full-layout) .brandball{filter:hue-rotate(55deg)}
+body.hg-edition:not(.handheld):not(.full-layout) .underbar{margin-top:4px;height:31px;font-size:12px;color:#e4e4f9}
+body.hg-edition:not(.handheld):not(.full-layout) .legend{gap:14px}
+body.hg-edition:not(.handheld):not(.full-layout) .state-shortcuts{display:flex;gap:14px;margin:auto}
+body.hg-edition:not(.handheld):not(.full-layout) .state-shortcuts kbd,body.hg-edition:not(.handheld):not(.full-layout) .kbd{background:#12152b;color:#f2f2ff;border:1px solid #686b8e99;border-bottom:2px solid #77779b;border-radius:5px;font:600 11px monospace;padding:2px 5px}
+body.hg-edition:not(.handheld):not(.full-layout) .footer{margin-top:4px;padding:7px 0 4px;border-color:#8b93c22e}
+body.hg-edition:not(.handheld):not(.full-layout) .time-tag{color:#c6c6e2}
+@media(max-width:1010px){
+body.hg-edition:not(.handheld):not(.full-layout) .edition,body.hg-edition:not(.handheld):not(.full-layout) .time-tag,body.hg-edition:not(.handheld):not(.full-layout) #saveButton{display:none}
+body.hg-edition:not(.handheld):not(.full-layout) .wordmark{font-size:16px}
+body.hg-edition:not(.handheld):not(.full-layout) .top-actions button{font-size:11px;padding:6px 9px}
+}
+body.hg-edition:not(.handheld):not(.full-layout) #advanceShell{display:block;position:relative;isolation:isolate;width:100%;aspect-ratio:1600/820;container-type:inline-size}
+body.hg-edition:not(.handheld):not(.full-layout) #advanceShell:before{content:"";position:absolute;inset:14% 6% 2%;border-radius:30%;box-shadow:0 1.1cqw 3.5cqw #030112bb;z-index:-1}
+body.hg-edition:not(.handheld):not(.full-layout) #advanceShell .hardware,body.hg-edition:not(.handheld):not(.full-layout) #advanceShell .mobile-controls{position:absolute;display:block!important;inset:0;pointer-events:none;user-select:none;isolation:isolate;border:0;background:none;width:auto;height:auto;margin:0;padding:0}
+body.hg-edition:not(.handheld):not(.full-layout) #advanceShell :is(.hardware,.mobile-controls) button{pointer-events:auto;cursor:pointer;touch-action:none;transition:transform .07s,filter .08s}
+body.hg-edition:not(.handheld):not(.full-layout) #advanceShell :is(.hardware,.mobile-controls) button:hover{filter:brightness(1.07)}
+body.hg-edition:not(.handheld):not(.full-layout) #advanceShell :is(.hardware,.mobile-controls) button:focus-visible{outline:3px solid #ffe482;outline-offset:3px}
+body.hg-edition:not(.handheld):not(.full-layout) .advance-case{width:100%;height:100%;position:absolute;inset:0}
+body.hg-edition:not(.handheld):not(.full-layout) #advanceShell #screen{position:absolute;left:18.5%;top:10.61%;width:63%!important;height:76.83%!important;min-height:0;max-height:none;max-width:none;aspect-ratio:8/5;margin:0;border:0;border-radius:.4cqw;box-shadow:0 0 0 .26cqw #0b0c12,0 -.2cqw .28cqw .18cqw #060708,0 .22cqw .06cqw .18cqw #55535b;isolation:isolate;overflow:hidden}
+body.hg-edition:not(.handheld):not(.full-layout) #screen #game{width:100%;height:100%;object-fit:fill}
+body.hg-edition:not(.handheld):not(.full-layout) .advance-bezel{position:absolute;inset:7.05% 16.65% 5.2%;border-radius:4.2cqw 4.2cqw 5.4cqw 5.4cqw / 3.45cqw 3.45cqw 3.7cqw 3.7cqw;background:linear-gradient(158deg,#414049,#292930 36%,#1e1f27 74%,#282932);box-shadow:0 -.21cqw .12cqw #332960,0 .18cqw .14cqw #aea1fa,0 0 0 .22cqw #4c4282,inset 0 .12cqw .09cqw #62616c,inset 0 -.19cqw .22cqw #15151c}
+body.hg-edition:not(.handheld):not(.full-layout) .bezel-type{position:absolute;bottom:1.8%;left:0;width:100%;text-align:center;transform:skew(-12deg);font:900 1.92cqw/1 Arial,sans-serif;letter-spacing:-.12cqw;color:#dfdee6;text-shadow:0 .12cqw .1cqw #000}
+body.hg-edition:not(.handheld):not(.full-layout) .bezel-type b{font-weight:1000}
+body.hg-edition:not(.handheld):not(.full-layout) .bezel-type span{display:inline-block;transform:scaleX(1.22);margin-left:1.05cqw;font-size:1.59cqw;letter-spacing:.005cqw}
+body.hg-edition:not(.handheld):not(.full-layout) .case-stamp,body.hg-edition:not(.handheld):not(.full-layout) .power-led{position:absolute;font:900 1.15cqw/1 Arial,sans-serif;letter-spacing:.04cqw;color:#5b4b9c;text-shadow:0 .08cqw .04cqw #bbaaf4;display:flex;align-items:center}
+body.hg-edition:not(.handheld):not(.full-layout) .case-stamp{top:2.5%;left:50%;transform:translateX(-50%);padding:.04cqw .74cqw .12cqw;box-shadow:inset 0 .1cqw .1cqw #4a4186,0 .1cqw .06cqw #b5a6ed;border-radius:2cqw}
+body.hg-edition:not(.handheld):not(.full-layout) .power-led{top:21%;right:5.25%;font-size:.94cqw;gap:.68cqw;color:#483d82}
+body.hg-edition:not(.handheld):not(.full-layout) .power-led i{width:1.25cqw;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 42% 32%,#f6fff5,#88ff82 28%,#39d35d 60%,#137039);box-shadow:0 0 0 .16cqw #433873,0 .17cqw .1cqw .15cqw #aea0fb,0 0 .78cqw #71ff9c}
+body.hg-edition:not(.handheld):not(.full-layout) .speaker-grill{position:absolute;right:4.7%;top:63%;transform:rotate(-15deg);width:8.7%;display:grid;gap:.92cqw}
+body.hg-edition:not(.handheld):not(.full-layout) .speaker-grill i{height:.44cqw;border-radius:1cqw;background:#261e48;box-shadow:inset 0 .1cqw .13cqw #0e0b20,0 .11cqw .1cqw #b6a6ff,0 -.13cqw .08cqw #433877}
+body.hg-edition:not(.handheld):not(.full-layout) .shoulder,body.hg-edition:not(.handheld):not(.full-layout) #stateButton{position:absolute;display:flex;align-items:center;justify-content:center;gap:.55cqw;font:800 .93cqw/1 Arial,sans-serif;color:#3f3d57;letter-spacing:.04cqw;padding:0;background:linear-gradient(#f6f5fa,#c6c4ce);border:1px solid #b8b6cd;text-shadow:0 1px #fff;box-shadow:inset 0 .14cqw .1cqw #fff,0 .26cqw .05cqw #878494,0 .44cqw .28cqw #241f49,0 0 0 .23cqw #473a82}
+body.hg-edition:not(.handheld):not(.full-layout) .shoulder{top:4%;z-index:-1;width:14.5%;height:13%;align-items:flex-start;padding-top:.68cqw;gap:.7cqw;border-radius:3.1cqw 2cqw 1cqw 1cqw}
+body.hg-edition:not(.handheld):not(.full-layout) .shoulder strong{font:900 1.28cqw/.77 Arial}
+body.hg-edition:not(.handheld):not(.full-layout) #stateSave{left:3.6%;transform:rotate(-13deg);padding-right:2.5cqw}
+body.hg-edition:not(.handheld):not(.full-layout) #stateLoad{right:3.6%;transform:rotate(13deg);padding-left:2.5cqw;border-radius:2cqw 3.1cqw 1cqw 1cqw}
+body.hg-edition:not(.handheld):not(.full-layout) #stateButton{left:4.55%;top:20.1%;width:9.25%;height:5.55%;border-radius:1.9cqw;gap:.56cqw;font-size:1cqw}
+body.hg-edition:not(.handheld):not(.full-layout) #stateButton svg{width:1.32cqw;height:1.32cqw}
+body.hg-edition:not(.handheld):not(.full-layout) #stateButton i{border:.33cqw solid transparent;border-top-color:#515268;margin-top:.34cqw}
+body.hg-edition:not(.handheld):not(.full-layout) #advanceShell :is(.touch-center button,.action-pad button,.shoulder,#stateButton):is(:active,.hardware-pressed){translate:0 .27cqw;filter:brightness(.91)}
+body.hg-edition:not(.handheld):not(.full-layout) #advanceShell .console-speaker,body.hg-edition:not(.handheld):not(.full-layout) #advanceShell #runButton{display:none}
+body.hg-edition:not(.handheld):not(.full-layout) #advanceShell .dpad{position:absolute;left:3.1%;top:33%;width:11.9cqw;height:11.9cqw;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:0;filter:drop-shadow(0 .29cqw .04cqw #95929f) drop-shadow(0 .22cqw .04cqw #797884) drop-shadow(0 .26cqw .14cqw #171533) drop-shadow(0 0 .14cqw #2d2459);background:none}
+body.hg-edition:not(.handheld):not(.full-layout) .dpad:before{content:"";position:absolute;inset:0;background:linear-gradient(140deg,#fff,#e8e7ed 40%,#cbc9d1);clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%)}
+body.hg-edition:not(.handheld):not(.full-layout) #advanceShell .dpad button,body.hg-edition:not(.handheld):not(.full-layout) #advanceShell .dpad .center{display:grid;place-items:center;position:relative;color:transparent;box-shadow:none;border:0;margin:0;padding:0;background:transparent;width:auto;height:auto;border-radius:.3cqw;font-size:0}
+body.hg-edition:not(.handheld):not(.full-layout) #advanceShell .dpad .center:after{content:"";width:2.2cqw;height:2.2cqw;border-radius:50%;box-shadow:inset 0 .2cqw .54cqw #74717f4f,0 .08cqw .1cqw #fff8}
+body.hg-edition:not(.handheld):not(.full-layout) .dpad button:after{content:"";width:1.38cqw;height:.85cqw;background:#b1afbd;clip-path:polygon(50% 0,100% 100%,0% 100%)}
+body.hg-edition:not(.handheld):not(.full-layout) .dpad [data-dir=right]:after{rotate:90deg}
+body.hg-edition:not(.handheld):not(.full-layout) .dpad [data-dir=down]:after{rotate:180deg}
+body.hg-edition:not(.handheld):not(.full-layout) .dpad [data-dir=left]:after{rotate:-90deg}
+body.hg-edition:not(.handheld):not(.full-layout) #advanceShell .dpad button:is(:active,.pressed,.hardware-pressed){background:#60539445;box-shadow:inset 0 .2cqw .55cqw #67647866}
+body.hg-edition:not(.handheld):not(.full-layout) #advanceShell .action-pad{position:absolute;right:3.1%;top:31.8%;width:12.7%;height:18%;display:flex;align-items:flex-start;justify-content:space-between;padding:0;gap:0;transform:none}
+body.hg-edition:not(.handheld):not(.full-layout) #advanceShell .action-pad button,body.hg-edition:not(.handheld):not(.full-layout) .touch-center button:after{display:grid;place-items:center;aspect-ratio:1;margin:0;transform:none;padding:0;width:5.4cqw;height:5.4cqw;background:radial-gradient(circle at 43% 29%,#f6f5f6,#d7d5de 67%,#b9b6c5 86%);border-radius:50%;border:0;box-shadow:inset 0 .14cqw .13cqw #fff,0 .26cqw .08cqw #9d9ca7,0 .46cqw .07cqw #777785,0 .55cqw .18cqw #151027,0 .19cqw .06cqw .36cqw #352f64,0 .24cqw .08cqw .45cqw #988bd0;color:#aba9b6;font:900 2.75cqw/1 Arial;text-shadow:0 .1cqw .12cqw #fff,0 -.09cqw .06cqw #686875}
+body.hg-edition:not(.handheld):not(.full-layout) #advanceShell .action-pad button.b{margin-top:3.36cqw}
+body.hg-edition:not(.handheld):not(.full-layout) #advanceShell .touch-center{position:absolute;top:64%;left:5.1%;gap:1.52cqw;display:flex;flex-direction:column}
+body.hg-edition:not(.handheld):not(.full-layout) #advanceShell .touch-center button{width:8.95cqw;height:2.74cqw;display:flex;align-items:center;justify-content:space-between;border:0;border-radius:3cqw;padding:0 .37cqw 0 .85cqw;margin:0;font:900 .95cqw/1 Arial;letter-spacing:.02cqw;text-shadow:0 .08cqw .06cqw #c0b4ff;color:#3e3475;background:#45368523;box-shadow:inset 0 .14cqw .17cqw #40337e,0 .1cqw .12cqw #b6a7fd}
+body.hg-edition:not(.handheld):not(.full-layout) .touch-center button:after{content:"";width:2cqw;height:2cqw;margin-bottom:.26cqw;box-shadow:inset 0 .1cqw .06cqw #fff,0 .19cqw .05cqw #797684,0 .24cqw .14cqw #201d4b,0 .12cqw .06cqw .22cqw #332a63}
+body.hg-edition:not(.handheld):not(.full-layout) #startButton{order:-1}
+body.hg-edition:not(.handheld):not(.full-layout) #startButton[data-notice=true]:after{outline:.2cqw solid #ffdc54}
+
+
+/* Slot and account screens share the in-game palette and letterforms. */
+#screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]){
+ --edge:16px;--ink:#20344a;color:var(--ink);width:min(540px,100%);min-height:0;height:auto;max-height:100%;overflow:auto;padding:var(--edge);border:3px solid #f5efc4;border-radius:9px;background:repeating-linear-gradient(#fffdec 0 3px,#faf8e7 3px 4px);box-shadow:0 0 0 3px #243348,0 0 0 5px #7dc4c3,0 0 0 7px #203043,0 10px 0 4px #07152966;scrollbar-width:thin;scrollbar-color:#809998 #e3e4cb;font:15px/1.35 system-ui,sans-serif;text-shadow:none
+}
+#screen #modal[data-menu=kanto-account]:has(#acctForm){width:min(452px,100%)}
+#screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) .modal-top{
+ position:relative;isolation:isolate;margin:calc(-1 * var(--edge)) calc(-1 * var(--edge)) 12px;padding:9px var(--edge) 10px;background:linear-gradient(115deg,#205b70,#327f8c 73%,#439a9e 73% 81%,#60b6ae 81%);border-bottom:4px solid #efbf5c;box-shadow:0 2px #344c59;overflow:hidden
+}
+#screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) .modal-top:after{
+ content:"";position:absolute;right:12px;top:50%;width:49px;aspect-ratio:1;border:4px solid #163246;border-radius:50%;transform:translateY(-50%) rotate(-24deg);background:radial-gradient(circle,#fff 0 17%,#e6d8cd 18% 21%,#1f3448 22% 32%,transparent 33%),linear-gradient(#f95d56 44%,#19354a 45% 55%,#fffde9 56%);box-shadow:inset 0 -6px 0 #04274823,0 3px #10344844;z-index:-1
+}
+#screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) .eyebrow{font:bold 10px/1.3 system-ui;letter-spacing:1.5px;color:#c9f5db;margin:0 0 3px}
+#screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) #modalTitle{font:normal 29px/1.05 Cartridge,monospace;color:#fff9db;text-shadow:2px 2px #163444;letter-spacing:.5px;margin:0;padding-right:58px}
+#screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) p{font:14px/1.35 system-ui;color:#243e52;margin:0 0 9px}
+#screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) button:not(.state-select,.acct-link){
+ font:600 14px/1.2 system-ui;min-height:34px;padding:6px 10px;background:linear-gradient(#fff,#ebf1e5);border:2px solid #496375;border-radius:6px;color:#23364a;box-shadow:inset 0 -3px #dae0d7,0 2px #adc3c0;letter-spacing:0;text-shadow:none
+}
+#screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) :is(button.primary,button#personalNew:first-child,button#stateCloud,button[data-quick=load]:enabled){background:#266b7e;color:white;border-color:#1b4157;box-shadow:inset 0 -3px #175564,0 2px #aec5bb}
+#screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) button:enabled:is(:focus-visible,:hover){outline:2px solid #d94b41;outline-offset:1px}
+#screen #modal[data-menu=personal-title] .save-options{margin:11px 0 13px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#screen #modal[data-menu=personal-title] .save-options button{padding:8px 7px;min-height:38px;font-size:14px;text-align:left}
+#screen #modal[data-menu=personal-title] .save-options button:is(#personalContinue,#personalRocket,:last-child:nth-child(odd)){grid-column:1/-1}
+#screen #modal[data-menu=personal-title] .coop-note{font-size:12px;margin:7px 0 0}
+#screen #modal[data-menu=personal-title] summary{font-size:13px}
+#screen #modal[data-menu=kanto-account] .acct{gap:8px}
+#screen #modal[data-menu=kanto-account] .acct p{margin:0}
+#screen #modal[data-menu=kanto-account] .acct input{border:2px solid #547082;box-shadow:inset 0 3px 0 #e7ede6;padding:6px 9px;border-radius:5px}
+#screen #modal[data-menu=kanto-account] .acct label{gap:4px}
+#screen #modal[data-menu=kanto-account] .acct footer{border-top:1px solid #aebfbb;padding-top:8px}
+#screen #modal[data-menu=kanto-account] .acct-link{font-size:13px;padding:3px 0}
+#screen #modal[data-menu=kanto-account] .acct-note:not(:empty){color:#9b3223}
+#screen #modal[data-menu=kanto-account] .acct li{background:#edf3eb;padding:8px}
+#screen #modal[data-menu=quick-slots]{width:min(590px,100%)}
+#screen #modal .state-row{display:flex;gap:6px;align-items:center;padding:5px 7px;margin:7px 0;min-height:60px;border-radius:6px;border:2px solid #b2c6c3;background:#f2f6ed}
+#screen #modal .state-row.is-current{border-color:#c77d2e;background:#fff1b9;box-shadow:inset 4px 0 #f1b442}
+#screen #modal .state-row>div,.state-foot{display:flex;gap:6px}
+#screen #modal .state-select{display:flex;align-items:center;gap:7px;text-align:left;padding:2px 4px;background:none;border:0;box-shadow:none;min-width:0;flex:1;color:#24384a}
+#screen #modal .state-select i{display:grid;place-items:center;background:#48667a;color:white;border-radius:6px;min-width:28px;height:30px;font:22px/1 Cartridge,monospace}
+#screen #modal .is-current .state-select i{background:#ce4739}
+#screen #modal .state-select img{width:42px;height:42px;object-fit:contain;image-rendering:pixelated}
+#screen #modal .state-select b,#screen #modal .state-select small{display:block;overflow-wrap:anywhere}
+#screen #modal .state-select b{font:bold 14px/1.2 system-ui}
+#screen #modal .state-select small{font:12px/1.35 system-ui;margin-top:3px;color:#435c67}
+#screen #modal .state-foot{margin-top:11px;flex-wrap:wrap}
+#screen #modal #stateBack{margin-left:auto}
+#screen #modal .state-foot [hidden]{display:none!important}
+#screen .hg-menu-footer{flex-wrap:wrap}
+@media(max-width:1150px),(max-height:760px){
+ #screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]){--edge:11px}
+ #screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) #modalTitle{font-size:24px}
+ #screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) .modal-top{padding-block:6px;margin-bottom:9px}
+ #screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) .modal-top:after{width:36px}
+ #screen #modal .state-row{padding:4px;margin:5px 0;min-height:52px}
+ #screen #modal .state-foot{margin-top:6px}
+}
+body.handheld #screen #modalShade:has(#modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots])){padding:9px}
+body.handheld #screen #modal .state-panel p span{display:none}
+body.handheld #screen #modal .state-row{display:block}
+body.handheld #screen #modal .state-select{width:100%;padding:0 2px 4px;min-height:32px}
+body.handheld #screen #modal .state-select img{width:34px;height:34px}
+body.handheld #screen #modal .state-select small{font-size:11px;margin-top:1px}
+body.handheld #screen #modal .state-row>div button{flex:1}
+body.handheld #screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) button:not(.state-select,.acct-link){font-size:13px;padding:5px;min-height:32px}
+body.handheld #screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) .eyebrow{font-size:9px;letter-spacing:.8px}
+body.handheld #screen #modal[data-menu=personal-title] .save-options{grid-template-columns:1fr}
+body.handheld #screen #modal .hg-menu-footer span{display:none}
+
+
+#screen #modal .state-panel em{display:none}
+#screen #modal [data-hg-menu=states] .hg-menu-icon{color:#574994}
+body.handheld #screen #modal .state-panel em{display:block;font:12px/1.2 system-ui}
+body.handheld #screen #modal .state-panel p{margin:0}
+body.handheld #screen #modal[data-menu=quick-slots]{--edge:8px}
+body.handheld #screen #modal[data-menu=quick-slots] .state-row button[data-quick]{min-height:30px;padding:4px}
+body.handheld #screen #modal .state-foot{gap:5px;display:grid;grid-template-columns:1fr 1fr}
+body.handheld #screen #modal .state-foot #stateBack{margin:0}
+body.handheld #screen #modal[data-menu=quick-slots] .state-foot button{font-size:12px;padding:4px}
+body.handheld #screen #modal .state-select b{font-size:13px}
+body.handheld #screen #modal :is(.is-current,.state-row) .state-select i{font-size:19px}
+body.handheld #topSlots{padding:0;width:34px;position:relative}
+body.handheld #topSlots span{display:block;font-size:0;line-height:0}
+body.handheld #topSlots b{font:700 10px/15px system-ui;position:absolute;right:-2px;bottom:-2px;width:15px;border-radius:50%;background:#fff2ac;color:#183969;box-shadow:0 1px 2px #18396966}
+body.handheld #topSlots{gap:0}
+body.handheld #screen #modal[data-menu=start] .hg-menu-grid{gap:5px}
+body.handheld #screen #modal[data-menu=start] .hg-menu-grid button{min-height:55px}
+body.handheld #screen #modal[data-menu=start] .hg-menu-grid button[data-hg-menu=states]:last-child:nth-child(odd){grid-column:1/-1;min-height:41px}
+@media(max-width:380px){
+ body.handheld .edition{display:none}
+ body.handheld .wordmark {white-space:nowrap}
+ body.handheld #screen #modal:is([data-menu=quick-slots],[data-menu=personal-title],[data-menu=kanto-account]) #modalTitle{font-size:19px;letter-spacing:.1px;padding-right:40px}
+ body.handheld #screen #modal:is([data-menu=quick-slots],[data-menu=personal-title],[data-menu=kanto-account]) .modal-top:after{width:28px;border-width:3px;right:7px}
+ body.handheld #screen #modal[data-menu=quick-slots] .eyebrow{font-size:8px}
+ body.handheld #screen #modal[data-menu=quick-slots] .state-row{margin:4px 0;padding:3px 4px}
+ body.handheld #screen #modal[data-menu=quick-slots] .state-select{gap:5px}
+ body.handheld #screen #modal[data-menu=quick-slots] .state-select img{display:none}
+ body.handheld #screen #modal[data-menu=quick-slots] .state-select b{font-size:12px}
+ body.handheld #screen #modal[data-menu=quick-slots] .state-select small{font-size:10px}
+}
+@media(max-height:700px){
+ body.handheld #screen #modal .state-panel p{display:none}
+ body.handheld #screen #modal[data-menu=quick-slots] .state-select{padding-bottom:2px;min-height:29px}
+}
+@media(min-width:501px) and (orientation:landscape){
+ body.handheld #screen #modal[data-menu=start] .hg-menu-grid button[data-hg-menu=states]:last-child:nth-child(odd){grid-column:auto}
+}
+

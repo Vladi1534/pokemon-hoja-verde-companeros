@@ -40,6 +40,7 @@ const KantoAccount=(()=>{
       global:{fetch:(url,opts={})=>fetch(url,{...opts,cache:'no-store',signal:opts.signal&&AbortSignal.any?AbortSignal.any([opts.signal,AbortSignal.timeout(18000)]):opts.signal||AbortSignal.timeout(18000)})}
      });
      client.auth.onAuthStateChange((ev,s)=>{
+      if(typeof window.CustomEvent==='function')window.dispatchEvent(new window.CustomEvent('kanto-account-change'));
       if(owner&&s?.user?.id!==owner.id&&['SIGNED_OUT','SIGNED_IN','TOKEN_REFRESHED'].includes(ev)){
        owner=null;rows=[];
        if(accountOpen()){generation++;busy=false;login('login','La sesión cambió. Inicia sesión de nuevo.')}
@@ -62,7 +63,7 @@ const KantoAccount=(()=>{
    '<p class="acct-note" aria-live="polite" role="status" id="acctNote"></p><footer><button type="button" class="ghost" id="acctBack">Volver al juego</button></footer></div>');
   $('acctBack').onclick=back;
  }
- function back(){generation++;busy=false;if(Coop.active)Personal.menu();else Personal.title()}
+ function back(){generation++;busy=false;if(Coop.active)UI.close(true);else Personal.title()}
  async function run(label,fn){
   if(busy)return;
   busy=true;const t=generation;
@@ -89,7 +90,7 @@ const KantoAccount=(()=>{
  function login(mode='login',message='',email=''){
   const sign=mode==='register',reset=mode==='recover',change=mode==='change';
   const title=sign?'Crear cuenta':reset?'Recuperar contraseña':change?'Elige otra contraseña':'Iniciar sesión';
-  const hint=reset?'Abre el enlace en este mismo navegador para cambiar la contraseña.':change?'Usa al menos ocho caracteres.':'Guarda hasta tres aventuras de Kanto y retómalas en otro dispositivo. Tu partida local se mantiene aparte.';
+  const hint=reset?'Abre el enlace en este mismo navegador para cambiar la contraseña.':change?'Usa al menos ocho caracteres.':'Guarda hasta tres partidas en la nube para continuar en otro dispositivo.';
   screen(title,`<p>${hint}</p><form id="acctForm">
   ${change?'':input('acctEmail','Correo electrónico','email','email')}
   ${reset?'':input('acctPass',sign||change?'Contraseña · mínimo 8 caracteres':'Contraseña','password',sign||change?'new-password':'current-password')}
