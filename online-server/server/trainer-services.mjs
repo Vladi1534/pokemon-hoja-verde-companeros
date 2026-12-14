@@ -44,7 +44,10 @@ export function serviceAction(ctx,m,p,v,world){
  if(v.action==='buy'){
   const n=find(['shop']),i=items[v.item];if(!shopStock(n).includes(v.item)||!i?.price)throw Error('Ese mostrador no vende ese objeto.');
   if(!Number.isInteger(v.qty)||v.qty<1||v.qty>99||(m.bag[v.item]||0)+v.qty>9999)throw Error('Cantidad de compra inválida.');
-  const total=i.price*v.qty;if(m.money<total)throw Error('No tienes suficiente dinero.');m.money-=total;grant(m,v.item,v.qty);return 'Guardaste '+v.qty+' × '+i.name+' en tu mochila.';
+  const total=i.price*v.qty;if(m.money<total)throw Error('No tienes suficiente dinero.');m.money-=total;grant(m,v.item,v.qty);
+  const gift=i.rate&&v.item!=='premierball'?Math.min(Math.floor(v.qty/10),9999-(m.bag.premierball||0)):0;
+  if(gift>0)grant(m,'premierball',gift);
+  return 'Guardaste '+v.qty+' × '+i.name+' en tu mochila.'+(gift>0?' Recibiste '+gift+' × Honor Ball de regalo.':'');
  }
  if(v.action==='bicycle'){
   if(!ctx.progress.bicycle)throw Error('Canjea el Bono Bici en Ciudad Celeste.');

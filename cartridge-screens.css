@@ -67,3 +67,13 @@
  #modal[data-menu=cart-bag] .cart-bag-description>div{width:30px;min-width:28px;padding-right:3px}
  #modal[data-menu=cart-bag] .cart-bag-description p{line-height:1.17!important}
 }
+#modal #shopBalls{padding:2px 12px;background:#ffdf82;color:#28475d;font-weight:700}
+#modal #shopSeries{min-width:0;flex:1;font:inherit;color:#163f52;border:2px solid #36556a;border-radius:4px;background:#f1fae4;min-height:32px;padding:2px}
+#modal .cart-bag-list button:has(.cart-odds) b{line-height:1.04}
+@media(max-width:700px){
+ #modal #shopSeries{font-size:12px;min-height:28px;padding:1px}
+ #modal #shopBalls{padding:2px 7px}
+ #modal .cart-bag-list button:has(.cart-odds) b{font-size:11px}
+ #modal .cart-bag-list .cart-odds{font-size:10px}
+}
+

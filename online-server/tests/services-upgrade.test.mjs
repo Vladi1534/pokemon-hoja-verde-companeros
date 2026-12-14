@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {Battle,Dex} from '@pkmn/sim';
 import {world,interact} from '../server/campaign.mjs';
-import {createMon,stats,toSet,captureOdds,captureAttempt,catchRoll,items,detail} from '../server/creatures.mjs';
+import {captureKeys} from '../server/capture.mjs';
+import {walked,createMon,stats,toSet,captureOdds,captureAttempt,catchRoll,items,detail} from '../server/creatures.mjs';
 import {newPersonal,validatePortable} from '../server/portable.mjs';
 import {LocalGame} from '../browser/local-engine.mjs';
 import {natureNames} from '../server/nature-guide.mjs';
@@ -21,46 +22,79 @@ function battle(species='Snorlax',moves=['tackle','rest'],foe='Gengar',foeMoves=
 test('Nidoran male is selectable in all three early routes, retains male identity and distinct sprite ID',()=>{
  for(const id of ['route1','route2','route22']){const map=world.maps[id],total=map.encounters.land_mons.reduce((n,e)=>n+e.weight,0),counts={};for(let roll=0;roll<total;roll++){let call=0;const e=encounterSlot(map,false,()=>call++?0:roll);counts[e.id]=(counts[e.id]||0)+1;}assert(counts[32]>=10,id);assert(counts[29]>=10,id);const mon=createMon(32,4);assert.equal(mon.gender,'M');assert.equal(Dex.species.get(toSet(mon).species).num,32);}
 });
-test('Snorlax capture matches FRLG integer thresholds, status bonuses and all four random checks',()=>{
- assert.equal(captureOdds(143,139,1,'slp','superball').threshold,49931);assert.equal(captureOdds(143,139,1,'slp','ultraball').threshold,52428);
- assert(captureOdds(143,139,1,'slp','superball').chance>captureOdds(143,139,1,'','superball').chance);
- let calls=0;assert(catchRoll(143,139,1,'slp','superball',()=>{calls++;return 49930;}));assert.equal(calls,4);
- const failed=captureAttempt(143,139,1,'slp','superball',()=>49931);assert(!failed.caught);assert.equal(failed.shakes,0);
- assert(catchRoll(143,139,139,'','masterball',()=>65535));assert.throws(()=>catchRoll(143,139,0,'','ball'));
- let seed=7,wins=0;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n;};for(let i=0;i<30000;i++)wins+=catchRoll(143,139,1,'slp','superball',random);assert(Math.abs(wins/30000-.3369468)<.015);
-});
-test('FRLG Moltres: actual PS, status, ball, and the four shake checks agree with the bag',()=>{
- const balls=['ball','superball','ultraball'];
- for(const [hp,status,limits] of [
-  [150,'',[16643,16643,19784]], [75,'par',[21845,21845,26214]],
-  [6,'',[19784,21845,24965]], [6,'par',[21845,23301,26886]],
-  [1,'par',[21845,23301,26886]], [1,'slp',[23301,26214,29958]]
- ]){
-  balls.forEach((key,i)=>{
-   const odds=captureOdds(146,150,hp,status,key);
-   assert.equal(odds.threshold,limits[i]);
-   assert.equal(odds.chance,(limits[i]/65536)**4);
-  });
- }
- for(const key of balls)for(const status of ['','par','psn','brn','tox','slp','frz']){
-  let prev=0;
-  for(let hp=150;hp>=1;hp--){
-   const current=captureOdds(146,150,hp,status,key);
-   assert(current.chance>=prev);
-   assert.equal(current.threshold,captureOdds(146,150,hp,({psn:'par',brn:'par',tox:'par',frz:'slp'})[status]||status,key).threshold);
-   prev=current.chance;
+test('Legends Z-A: live odds, all 3 checks and the three-bounce animation',()=>{
+ const odds=captureOdds(146,150,6,'par','ultraball');
+ assert.equal(odds.threshold,64);assert.equal(odds.chance,1-(1-64/65536)**3);
+ assert(captureOdds(146,150,6,'slp','ultraball').chance>odds.chance);
+ assert(captureOdds(146,150,6,'','ultraball').chance<odds.chance);
+ assert.equal(captureOdds(146,150,6,'par','ultraball').chance,captureOdds(146,150,6,'tox','ultraball').chance);
+ assert.equal(captureOdds(146,150,6,'frz','ultraball').chance,captureOdds(146,150,6,'slp','ultraball').chance);
+ for(const key of captureKeys){
+  for(const status of ['','par','slp','brn','psn','tox','frz']){
+   let prev=0;
+   for(let hp=150;hp>=1;hp--){
+    const current=captureOdds(146,150,hp,status,key,{level:50});
+    assert(current.chance>=prev&&current.chance<=1,key);prev=current.chance;
+   }
   }
  }
- for(let pass=0;pass<=4;pass++){
+ for(const success of [-1,0,1,2]){
   let i=0;
-  const a=captureAttempt(146,150,6,'par','ultraball',()=>i++<pass?26885:26886);
-  assert.equal(a.shakes,Math.min(pass,3));assert.equal(a.caught,pass===4);
+  const a=captureAttempt(146,150,6,'par','ultraball',n=>{assert.equal(n,65536);return i++===success?63:64;});
+  assert.equal(i,3);assert.equal(a.shakes,3);assert.equal(a.caught,success>=0);
   const first={id:'wild',revision:1,log:[]},last={...first,revision:2,log:[
-   '|ball|ultraball|p2a: Moltres|'+a.shakes+'|'+(a.caught?'caught':'escaped'),
+   '|ball|ultraball|p2a: Moltres|3|'+(a.caught?'caught':'escaped'),
    '|message|'+(a.caught?'¡Pokémon capturado!':'El Pokémon escapó de la Ball.')
   ]};
   const frames=replay.frames(first,last,line=>line.split('|')[1]==='message'?line.split('|')[2]:null);
-  assert.deepEqual(frames.map(f=>f.capture?.phase),['throw',...Array(a.shakes).fill('shake'),a.caught?'caught':'escaped']);
+  assert.deepEqual(frames.map(f=>f.capture?.phase),['throw','shake','shake','shake',a.caught?'caught':'escaped']);
+ }
+ assert(catchRoll(146,150,150,'','masterball',()=>assert.fail('Master Ball must not roll')));
+ assert.throws(()=>catchRoll(146,150,0,'','ball'));assert.throws(()=>catchRoll(146,150,4,'','cloneball'));
+});
+test('38 distinct Balls, condition thresholds, shop, field conversions and save compatibility',()=>{
+ const bonus=(key,c={},id=146,status='')=>captureOdds(id,150,6,status,key,{level:50,...c}).bonus;
+ assert.equal(new Set(captureKeys.map(k=>items[k].name)).size,38);
+ assert.equal(captureKeys.filter(k=>Object.values(shopStocks).some(stock=>stock.includes(k))).length,37);
+ assert(!Object.values(shopStocks).flat().includes('masterball'));
+ assert.deepEqual([0,10,11,20,21,29,30,31,99].map(moves=>bonus('timerball',{moves})),[1,1,2,2,3,3,4,4,4]);
+ assert.equal(bonus('quickball'),5);assert.equal(bonus('quickball',{moves:1}),1);
+ assert.equal(bonus('dreamball',{},146,'slp'),4);assert.equal(bonus('dreamball',{},146,'par'),1);
+ assert.equal(bonus('duskball',{night:true}),3);assert.equal(bonus('duskball',{cave:true}),3);assert.equal(bonus('duskball'),1);
+ assert.equal(bonus('repeatball',{caught:true}),3.5);assert.equal(bonus('repeatball'),1);
+ assert.equal(bonus('netball',{},129),3.5);assert.equal(bonus('netball',{},10),3.5);assert.equal(bonus('netball'),1);
+ assert.equal(bonus('diveball',{water:true}),3.5);assert.equal(bonus('lureball',{fishing:true}),4);
+ assert.deepEqual([1,21,29,30].map(level=>bonus('nestball',{level})),[4,2,1.2,1]);
+ assert.deepEqual([20,21,40,80].map(allyLevel=>bonus('levelball',{level:20,allyLevel})),[1,2,4,8]);
+ assert.equal(bonus('fastball',{},101),4);assert.equal(bonus('fastball'),1);
+ assert.equal(bonus('moonball',{},35),4);assert.equal(bonus('moonball',{},36),1);
+ assert.equal(bonus('loveball',{allySpecies:25,allyGender:'M',gender:'F'},25),8);
+ assert.equal(bonus('loveball',{allySpecies:25,allyGender:'F',gender:'F'},25),1);
+ assert.equal(bonus('jetball'),2.75);assert.equal(bonus('jetball',{},25),2);
+ assert.equal(bonus('gigatonball'),2.75);
+ assert.equal(captureOdds(143,150,6,'','heavyball').delta,30);
+ assert.equal(captureOdds(146,150,6,'','heavyball').delta,-20);
+ const g=game(),n=visit(g,'fuchsia_shop','shop');g.member.position={...g.member.position,x:n.x+2,y:n.y,dir:'left'};
+ for(const key of captureKeys){
+  assert(!items[key].passive);assert.equal(items[key].pocket,'balls');
+  if(items[key].shelf!=='base')g.dispatch({action:'buy',item:key,npc:n.id,qty:1,requestId:crypto.randomUUID()});
+ }
+ const loaded=validatePortable(g.portable()).trainer;
+ for(const key of captureKeys)if(items[key].shelf!=='base')assert.equal(loaded.bag[key],1,key);
+});
+test('Guaranteed wild catches preserve Ball and apply Sana, Amigo and Lujo effects',()=>{
+ for(const item of ['healball','friendball','luxuryball']){
+  const g=game(),s=g.row.state,m=g.member;m.bag[item]=2;
+  const b=newBattle(s,{players:[m.id],kind:'coop',encounter:{name:'Pidgey',kind:'wild',team:[[16,15]]}},Date.now());
+  const t=b.p2.active[0];t.hp=1;t.setStatus('par');t.moveSlots[0].pp=1;refreshBattle(s,b,Date.now());
+  assert.equal(g.state().battle.you.capture[item],1);
+  const input={action:'battle_item',battle:s.battle.id,turn:s.battle.turn,item,requestId:crypto.randomUUID()};
+  g.dispatch(input);g.dispatch(input);
+  const trainer=validatePortable(g.portable()).trainer,caught=trainer.party.at(-1);
+  assert.equal(trainer.bag[item],1);assert.equal(caught.captureBall,item);assert.equal(caught.species,16);
+  if(item==='healball'){assert.equal(caught.hp,stats(caught).hp);assert.equal(caught.status,'');assert(caught.moves[0].pp>1);}
+  if(item==='friendball')assert.equal(caught.friendship,150);
+  if(item==='luxuryball'){const old=caught.friendship;trainer.steps=255;walked(trainer,1);assert.equal(caught.friendship,old+2);}
  }
 });
 test('Moltres bag compares damage and status using real HP and upgrades an old save without taking a turn',()=>{
@@ -68,9 +102,10 @@ test('Moltres bag compares damage and status using real HP and upgrades an old s
  const b=newBattle(s,{players:[m.id],kind:'coop',encounter:{name:'Moltres',kind:'wild',team:[[146,50]],legendary:true}},Date.now());
  const target=b.p2.active[0];target.hp=6;target.setStatus('par');refreshBattle(s,b,Date.now());
  const v=structuredClone(g.state().battle.you);assert.equal(v.captureInfo.hp,6);assert.equal(v.captureInfo.status,'par');
- assert.equal(v.captureInfo.maxhp,target.maxhp);assert.equal(v.capture.ultraball,(26886/65536)**4);
- assert.deepEqual(v.captureInfo.balls.ultraball,{healthy:(19784/65536)**4,noStatus:(24965/65536)**4,bestHP:true});
- assert.equal(v.capture.masterball,1);
+ assert.equal(v.captureInfo.maxhp,target.maxhp);assert.equal(v.capture.ultraball,captureOdds(146,target.maxhp,6,'par','ultraball').chance);
+ assert.equal(v.captureInfo.balls.ultraball.noStatus,captureOdds(146,target.maxhp,6,'','ultraball').chance);
+ assert.equal(v.captureInfo.rule,'za');assert.equal(Object.keys(v.capture).length,38);
+  assert.equal(v.capture.masterball,1);
  const original=s.battle.serialized;delete s.battle.views[m.id].captureInfo;
  const restored=new LocalGame(null,g.snapshot());
  assert.deepEqual(restored.state().battle.you.captureInfo,v.captureInfo);
@@ -82,7 +117,7 @@ test('Fuchsia shop: bulk purchases honor funds and capacity, and persist exactly
  const order={action:'buy',item:'ultraball',npc:n.id,qty:10,requestId:crypto.randomUUID()};
  g.dispatch(order);g.dispatch(order);
  const restored=new LocalGame(null,g.snapshot());
- assert.equal(restored.member.money,500);assert.equal(restored.member.bag.ultraball,19);
+ assert.equal(restored.member.bag.premierball,1);assert.equal(restored.member.money,500);assert.equal(restored.member.bag.ultraball,19);
  assert.throws(()=>restored.dispatch({...order,qty:1,requestId:crypto.randomUUID()}),/dinero/);
  assert.equal(restored.member.bag.ultraball,19);
  g.member.money=200000;g.member.bag.ultraball=9900;

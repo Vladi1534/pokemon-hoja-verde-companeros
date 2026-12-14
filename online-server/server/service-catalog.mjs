@@ -14,12 +14,14 @@ export const serviceItems={
 const machines=[[5,46,'Rugido',1000],[15,63,'Hiperrayo',7500],[28,91,'Excavar',2000],[31,280,'Demolición',3000],[43,290,'Daño Secreto',3000],[45,213,'Atracción',3000],[16,113,'Pantalla Luz',0],[20,219,'Velo Sagrado',0],[33,115,'Reflejo',0],[13,58,'Rayo Hielo',0],[23,231,'Cola Férrea',0],[24,85,'Rayo',0],[30,247,'Bola Sombra',0],[35,53,'Lanzallamas',0]];
 for(const [num,teach,name,price]of machines)serviceItems['tm'+String(num).padStart(2,'0')]={name:'MT'+String(num).padStart(2,'0')+' · '+name,price,teach,pocket:'machines',description:'Enseña '+name+' a un Pokémon compatible. Se consume al aprender; tú eliges qué movimiento olvidar.'};
 for(const item of Object.values(serviceItems)){item.pocket ||= item.heal||item.status||item.vitamin?'medicine':'items';if(item.vitamin)item.description='Añade hasta 10 EV en esta característica, hasta 100 por vitamina y 510 EV totales. No cambia los IV.';if(item.boost||item.volatile||item.sideCondition)item.description='Se usa en combate sobre tu Pokémon activo. Su efecto termina al cambiar o finalizar el combate.';}
+import {specialStock} from './capture.mjs';
 export const shopStocks={
  early:['ball','potion','antidote','paralyzeheal'],pewter:['ball','potion','antidote','paralyzeheal','awakening','repel'],cerulean:['ball','superpotion','antidote','paralyzeheal','awakening','burnheal','repel'],
  standard:['ball','superball','superpotion','antidote','paralyzeheal','awakening','iceheal','repel','superrepel'],late:['superball','ultraball','superpotion','hyperpotion','fullheal','revive','superrepel','maxrepel'],
  department_items:['superball','superpotion','revive','antidote','paralyzeheal','awakening','burnheal','iceheal','superrepel'],department_tm:['tm05','tm15','tm28','tm31','tm43','tm45'],
  department_stones:['pokedoll','firestone','thunderstone','waterstone','leafstone'],department_vitamins:['hpup','protein','iron','calcium','zinc','carbos'],department_battle:['xattack','xdefend','xspeed','xspecial','xaccuracy','guardspec','direhit'],vending:['freshwater','sodapop','lemonade']
 };
+for(const shop of ['early','pewter','cerulean','standard','late','department_items'])shopStocks[shop].push(...specialStock);
 export const shopTitles={department_items:'2.º piso · Objetos de aventura',department_tm:'2.º piso · Máquinas técnicas',department_stones:'4.º piso · Piedras evolutivas',department_vitamins:'5.º piso · Vitaminas',department_battle:'5.º piso · Objetos de combate',vending:'Azotea · Bebidas'};
 export const casinoPrizes={
  pokemon:[{key:'abra',species:63,level:7,coins:120},{key:'clefairy',species:35,level:12,coins:750},{key:'pinsir',species:127,level:18,coins:2500},{key:'dratini',species:147,level:24,coins:4600},{key:'porygon',species:137,level:18,coins:6500}],

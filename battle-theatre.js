@@ -8,7 +8,66 @@ var BattleTheatre=(()=>{
  const hash=i=>{const a=sin(i*87.43+12.82)*43758.51;return a-Math.floor(a);};
  const labels={pokeball:'ball',pokebola:'ball',great:'superball',greatball:'superball',ultra:'ultraball',master:'masterball',safari:'safariball',
   clonball:'cloneball',ballclon:'cloneball',masterbola:'masterball',lujoball:'luxuryball',turnoball:'timerball',mallaball:'netball',buzoball:'diveball',honorball:'premierball'};
+ // Original 16px designs share one palette and motif between the bag and all
+ // three throw frames. Earlier Balls keep the cartridge's own atlas entries.
+ const extraBalls={
+  quickball:'167fd9 f8dc46 cross',duskball:'25364f 5ae578 dots',dreamball:'f495bf 853aa7 arc',
+  healball:'fc88b8 fff0be cross',fastball:'ec5039 ffd852 bolt',levelball:'efb735 bd3232 chevron',
+  lureball:'1688af f16b43 chevron',heavyball:'55637a 8fd8ff dots',loveball:'e8508c ffc3d0 heart',
+  friendball:'49bd83 f9d446 dots',moonball:'205072 ffe479 moon',sportball:'e35334 fff1ab arc',
+  cherishball:'b2243b ff7968 chevron',beastball:'264cba 59fafa cross',parkball:'ffb831 fff5a3 dots',
+  strangeball:'67d3bb e4ffa3 arc',originball:'8c2b55 f2c199 bolt',
+  hisuiball:'a44134 e6b056 pin',hisuisuperball:'2c6580 d7b05b pin',hisuiultraball:'31383f dca23b pin',
+  featherball:'82bce8 f6faf9 wing',wingball:'3578a7 bce2ef wing',jetball:'133d73 fbc845 wing',
+  hisuiheavyball:'787777 d9bea3 bar',leadenball:'505369 a1a0df bar',gigatonball:'313347 e5ab63 bar'
+ };
+ const patterns={
+  cross:['100001','010010','001100','010010','100001'],dots:['001100','001100','000000','110011','110011'],
+  arc:['011110','100001','101101','100001','011110'],bolt:['001110','011100','111111','001110','011000'],
+  chevron:['110011','110011','011110','001100','001100'],heart:['010010','111111','111111','011110','001100'],
+  moon:['011100','111000','111000','111001','011110'],pin:['001100','011110','001100','001100','111111'],
+  wing:['000011','100110','111100','011000','110000'],bar:['110011','110011','110011','111111','011110']
+ };
+ const designs=new Map();
+ function customBall(id,step=0){
+  const tag=id+':'+step;
+  if(designs.has(tag))return designs.get(tag);
+  const [top,accent,mark]=extraBalls[id].split(' '),ink='#192235';
+  const cv=document.createElement('canvas');cv.width=cv.height=16;
+  const p=cv.getContext('2d');
+  const rect=(x,y,w,h,color)=>{p.fillStyle=color;p.fillRect(x,y,w,h);};
+  const base=['pin','wing','bar'].includes(mark)?'#d9b187':id==='cherishball'?'#d43c51':'#f8f8ed';
+  for(let y=0;y<14;y++){
+   const dx=[6,4,3,2,2,1,1,1,1,2,2,3,4,6][y],x=dx+1,w=16-2*x;
+   const yy=y+1+(y<7?-step:step);
+   rect(dx,yy,16-dx*2,1,ink);
+   if(y===0||y===13||y===6||y===7)continue;
+   rect(x,yy,w,1,y<7?'#'+top:base);
+   rect(x+w-2,yy,2,1,'#17263c50');
+   if(y>10)rect(x,yy,w,1,'#48577840');
+  }
+  patterns[mark].forEach((row,y)=>[...row].forEach((bit,x)=>{if(bit==='1')rect(x+5,y+2-step,1,1,'#'+accent);}));
+  rect(3,5-step,2,1,'#ffffffaa');rect(4,4-step,1,1,'#ffffffaa');
+  if(step)rect(3,8-step,10,2*step,'#fff4ba');
+  rect(6,6+step,4,4,ink);rect(7,7+step,2,2,'#ffffed');
+  designs.set(tag,cv);return cv;
+ }
+ const icons=new Map();
+ function ballIcon(key){
+  if(!Object.hasOwn(extraBalls,key)&&!ballIds.has(key))return null;
+  if(icons.has(key))return icons.get(key);
+  if(Object.hasOwn(extraBalls,key))icons.set(key,customBall(key).toDataURL());
+  else{
+   const r=data()?.regions?.[key],im=preload();
+   if(!r||!im?.complete||!im.naturalWidth)return null;
+   const cv=document.createElement('canvas');cv.width=r.w;cv.height=r.h;
+   cv.getContext('2d').drawImage(im,r.xy[0],r.xy[1],r.w,r.h,0,0,r.w,r.h);
+   icons.set(key,cv.toDataURL());
+  }
+  return icons.get(key);
+ }
  const ballIds=new Set('ball superball ultraball masterball safariball netball diveball nestball repeatball timerball luxuryball premierball cloneball'.split(' '));
+ for(const id of Object.keys(extraBalls))ballIds.add(id);
  function ballKey(s){const k=labels[norm(s)]||norm(s);return ballIds.has(k)?k:'ball';}
  const recipes=[
   ['vine','vinewhip powerwhip bind wrap latigocepa'],
@@ -327,7 +386,13 @@ var BattleTheatre=(()=>{
   if(!im?.complete||!im.naturalWidth||!ctx)return;
   const regions=data().regions;
   for(const q of objects){
-   const r=regions[q.id];if(!r||q.alpha<=.015)continue;
+   if(q.alpha<=.015)continue;
+   if(Object.hasOwn(extraBalls,q.id)){
+    const cv=customBall(q.id,Math.min(2,Math.floor(3*q.f))),size=Math.round(16*q.s);
+    ctx.save();ctx.globalAlpha=q.alpha;ctx.translate(Math.round(q.x),Math.round(q.y));
+    ctx.rotate(q.r||0);ctx.drawImage(cv,-Math.round(size/2),-Math.round(size/2),size,size);ctx.restore();continue;
+   }
+   const r=regions[q.id];if(!r)continue;
    const i=Math.floor(Math.min(.99999,Math.max(0,q.f%1))*(r.xy.length/2))*2;
    const w=Math.max(1,Math.round(r.w*q.s)),h=Math.max(1,Math.round(r.h*q.sy));
    ctx.save();ctx.globalAlpha=q.alpha;ctx.translate(Math.round(q.x),Math.round(q.y));if(q.r)ctx.rotate(q.r);if(q.flip)ctx.scale(-1,1);
@@ -442,8 +507,9 @@ var BattleTheatre=(()=>{
  // Other team members in simultaneous doubles entrances retain the standard release pose.
  function sendOut(el,side,key='ball',delay=640,view=null){
   if(!el||!/^p[1-4]$/.test(side))return false;
+  key=view?.sides?.find(s=>s.id===side)?.active?.[0]?.captureBall||key;
   return frame({capture:{side,key,phase:'sendout'},view,delay},el);
  }
- return {scene,frame,sendOut,stop,field,recipe,ballKey,moveObjects,captureObjects,reactionObjects,castObjects};
+ return {ballIcon,scene,frame,sendOut,stop,field,recipe,ballKey,moveObjects,captureObjects,reactionObjects,castObjects};
 })();
 if(typeof module==='object'&&module.exports)module.exports=BattleTheatre;

@@ -9,12 +9,22 @@ const TrainerServices={
   document.querySelectorAll('[data-clinic-mon]').forEach(b=>b.onclick=()=>this.nature(n,b.dataset.clinicMon));$('clinicNature').onchange=()=>this.nature(n,mon.uid,$('clinicNature').value);
   $('clinicApply').onclick=async()=>{if(await Coop.action('nature_change',{npc:n.id,mon:mon.uid,nature:selected})){Audio.effect('heal');this.nature(n,mon.uid,selected);}};
  },
- percent(chance){return (100*chance).toLocaleString('es-CL',{minimumFractionDigits:chance===1?0:2,maximumFractionDigits:2})+' %';},
+ percent(chance){
+  if(chance>0&&chance<0.00005)return '<0,01 %';
+  if(chance<1&&chance>=0.99995)return '>99,99 %';
+  return (100*chance).toLocaleString('es-CL',{minimumFractionDigits:chance===1?0:2,maximumFractionDigits:2})+' %';
+ },
  shop(n,key=null){
-  const stock=PersonalEngine.shopStock(n),size=5,pages=Math.ceil(stock.length/size);
-  const selected=stock.includes(key)?key:stock[0],page=Math.floor(stock.indexOf(selected)/size);
-  const list=stock.slice(page*size,page*size+size),catalog=Coop.state.catalog;
-  const title=PersonalEngine.shopTitles[n.data?.stock]||'Objetos de viaje';
+  const all=PersonalEngine.shopStock(n),size=5,catalog=Coop.state.catalog;
+  const tabs={campo:'Campo',johto:'Johto',special:'Especiales',hisui:'Hisui'};
+  const hasBalls=all.some(k=>catalog[k]?.shelf==='campo');
+  const shelf=all.includes(key)?catalog[key]?.shelf:null;
+  const sub=Object.hasOwn(tabs,shelf)?shelf:null;
+  const stock=all.filter(k=>sub?catalog[k]?.shelf===sub:!Object.hasOwn(tabs,catalog[k]?.shelf));
+  const selected=stock.includes(key)?key:stock[0],page=Math.floor(stock.indexOf(selected)/size),pages=Math.ceil(stock.length/size);
+  const list=stock.slice(page*size,page*size+size);
+  const title=PersonalEngine.shopTitles[n.data?.stock]||'Objetos';
+  const heading=hasBalls?`<button id="shopBalls">${sub?'Volver':'Balls'}</button>${sub?`<select id="shopSeries" aria-label="Grupo de Balls">${Object.entries(tabs).map(([s,name])=>`<option value="${s}" ${s===sub?'selected':''}>${name}</option>`).join('')}</select>`:'<b>Objetos</b>'}`:'<b>'+esc(title)+'</b>';
   const money=v=>'₽ '+v.toLocaleString('es-CL');
   const icon=k=>{
    const art=HGInterface.image('items',k);
@@ -24,7 +34,7 @@ const TrainerServices={
   };
   UI.open('department-shop',CartridgeScreens.head('Tienda','<span id="shopCash"></span>')+`
    <div class="mart-section">
-    <b>${esc(title)}</b>
+    ${heading}
     ${pages>1?`<button id="shopPrev" aria-label="Página anterior" ${page?'':'disabled'}>◀</button><span>${page+1} / ${pages}</span><button id="shopNext" aria-label="Página siguiente" ${page+1<pages?'':'disabled'}>▶</button>`:''}
    </div>
    <div class="cart-bag-list mart-stock" role="group" aria-label="Artículos en venta">
@@ -50,6 +60,8 @@ const TrainerServices={
   let current=selected,limit=0,busy=false;
   const total=()=>{
    const count=Number(qty.value),amount=count*catalog[current].price;
+   const extra=catalog[current].rate&&current!=='premierball'?Math.min(Math.floor(count/10),9999-(Coop.state.trainer.bag.premierball||0)):0;
+   $('shopName').textContent=catalog[current].name+' · En mochila ×'+(Coop.state.trainer.bag[current]||0)+(extra?' · +'+extra+' Honor Ball':'');
    less.disabled=busy||count<=1;more.disabled=busy||count>=limit;qty.disabled=busy||limit<=1;
    buy.disabled=busy||!count||count>limit;
    $('shopTotal').textContent=money(amount);
@@ -61,13 +73,16 @@ const TrainerServices={
    limit=Math.max(0,Math.min(99,9999-owned,Math.floor(t.money/i.price)));
    $('shopCash').textContent=money(t.money);
    buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stock===k)));
-   $('shopName').textContent=i.name+' · En mochila ×'+owned;
    $('shopIcon').innerHTML=icon(k);
    $('shopDetail').textContent=HGInterface.description.call({battle:null},{...i,key:k});
    qty.innerHTML=Array.from({length:Math.max(1,limit)},(_,j)=>`<option value="${j+1}">×${j+1}</option>`).join('');
    total();
   };
   for(const b of buttons)b.onclick=()=>{if(!busy&&current!==b.dataset.stock){Audio.effect('menu');show(b.dataset.stock);}};
+  if(hasBalls){
+   $('shopBalls').onclick=()=>{if(!busy)this.shop(n,sub?null:'quickball');};
+   if(sub)$('shopSeries').onchange=e=>{if(!busy)this.shop(n,all.find(k=>catalog[k]?.shelf===e.target.value));};
+  }
   if(pages>1){
    $('shopPrev').onclick=()=>{if(!busy)this.shop(n,stock[(page-1)*size]);};
    $('shopNext').onclick=()=>{if(!busy)this.shop(n,stock[(page+1)*size]);};
@@ -116,21 +131,20 @@ const TrainerServices={
  HGInterface.description=function(i){
   if(i?.rate){
    const v=this.battle?.you,chance=v?.capture?.[i.key],info=v?.captureInfo;
-   if(i.key==='masterball')return 'Captura garantizada (100 %) en encuentros salvajes.';
-   const factor='×'+i.rate.toLocaleString('es-CL');
-   if(chance===undefined)return ({
-    ball:'Factor de captura ×1. La Ball básica para Pokémon salvajes.',
-    superball:'Factor de captura ×1,5. Mejora la captura frente a la Poké Ball.',
-    ultraball:'Factor de captura ×2. Es la más eficaz de las tres que venden en tiendas.'
-   })[i.key]||description.call(this,i);
-   const pct=TrainerServices.percent,detail=info?.balls[i.key];
-   const first='Factor '+factor+' · Captura '+pct(chance);
-   if(!detail)return first;
-   const status=({par:'Parálisis ×1,5',psn:'Veneno ×1,5',tox:'Veneno grave ×1,5',brn:'Quemadura ×1,5',slp:'Sueño ×2',frz:'Congelación ×2'})[info.status];
-   const hp='PS '+info.hp+'/'+info.maxhp+' · '+(status||'Sin estado');
-   const before=status?'Sin estado '+pct(detail.noStatus):'Con PS completos '+pct(detail.healthy);
-   const tip=detail.bestHP?'Bajar más los PS ya no ayuda.':'Menos PS mejoran la captura.';
-   return ['Ball '+factor+' · '+hp,'Captura '+pct(chance)+' ('+before.toLowerCase()+')',chance===1?'Captura segura.':tip].join('\n');
+   if(i.key==='masterball'||chance===undefined)return i.description||description.call(this,i);
+   const pct=TrainerServices.percent,d=info?.balls?.[i.key];
+   if(!d)return 'Captura '+pct(chance);
+   const fmt=n=>n.toLocaleString('es-CL',{maximumFractionDigits:2});
+   const condition=({par:'PAR',psn:'ENV',tox:'ENV',brn:'QUE',slp:'DOR',frz:'CON'})[info.status];
+   const state=condition?condition+' ×'+fmt(info.statusFactor):'Sin estado';
+   const factor=i.key==='heavyball'?'Peso '+(d.delta>=0?'+':'')+d.delta:'Ball ×'+fmt(d.bonus);
+   const compare=condition?'sin estado '+pct(d.noStatus):'PS llenos '+pct(d.healthy);
+   const result='Captura '+pct(chance)+' ('+compare+')';
+   let hint=d.bestHP?'Bajar más los PS ya no ayuda.':'Menos PS mejoran la captura.';
+   if(i.key==='timerball'||i.key==='quickball')hint=info.moves+' movimientos entre ambos.';
+   if(i.key==='dreamball'&&d.bonus===1)hint='Con sueño la Ball sube a ×4.';
+   if(i.key==='duskball')hint=d.bonus===3?'Bono por cueva o noche.':'×3 en cuevas o de 20 a 6 h.';
+   return [factor+' · PS '+info.hp+'/'+info.maxhp+' · '+state,result,chance===1?'Captura segura.':hint].join('\n');
   }
   if(i?.key==='coin_case')return `${description.call(this,i)} Tienes ${Coop.state.trainer.coins||0} fichas.`;
   return description.call(this,i);

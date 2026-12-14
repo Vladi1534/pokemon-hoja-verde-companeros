@@ -1,9 +1,10 @@
+import {captureKeys,statusBonus} from './capture.mjs';
 import {afterStoryBattle} from './postleague.mjs';
 import {resetEncounterPace} from './encounter-pace.mjs';
 import {trainerChoice} from './trainer-ai.mjs';
 import {Battle, Dex, Pokemon} from '@pkmn/sim';
 import {createClone,donorKey,legendaryDonor,nameClone} from './clones.mjs';
-import {createMon,initializeMember,toSet,heal,stats,gainXP,gainEV,autoLearn,species,threshold,move,addMon,catchRoll,captureAttempt,captureOdds,shakeOdds,rollShakes,rng,items,useItem} from './creatures.mjs';
+import {createMon,initializeMember,toSet,heal,stats,gainXP,gainEV,autoLearn,species,threshold,move,addMon,captureAttempt,captureOdds,rng,items,useItem} from './creatures.mjs';
 import {victory,campaignFor,world,encounter} from './campaign.mjs';
 for (const generation of [3,4]) if(!Dex.formats.get('gen'+generation+'companerosmulti').exists) Dex.formats.extend([
  {name:'[Gen '+generation+'] Companeros Doubles',mod:'gen'+generation,gameType:'doubles',ruleset:['Cancel Mod','Max Team Size = 6','Max Move Count = 4']},
@@ -78,17 +79,39 @@ function track(state,b){
 function copyBattleState(m,p){m.hp=hp(p.hp,stats(m).hp);m.status=p.status;m.statusState={};for(const k of ['time','startTime','duration'])if(Number.isFinite(p.statusState?.[k]))m.statusState[k]=p.statusState[k];for(const v of m.moves){const slot=p.baseMoveSlots.find(q=>q.id===move(v.id).slug.replaceAll('-',''));if(slot)v.pp=Math.min(slot.pp,move(v.id).pp);}}
 function persistTeams(state,b){const st=state.battle;for(const [side,owner]of Object.entries(st.owners)){const member=state.members.find(m=>m.id===owner);for(const p of b.getSide(side).pokemon){const m=member.party.find(m=>m.uid===p.set.campaignUid);if(!m)continue;copyBattleState(m,p);if(!st.xpImmediate){gainEV(m,st.evs[m.uid]||{});gainXP(m,st.xp[m.uid]||0);}autoLearn(m);}}
 }
-// The bag uses the same integer calculation as the throw, with real PS
-// rather than the rounded HP bar. Never sample the RNG for a preview.
-function captureView(target){
- const {hp,maxhp,status,species:{num}}=target;
- const capture={},info={hp,maxhp,status,balls:{}};
- for(const key of ['ball','superball','ultraball','masterball']){
-  const at=(health,condition)=>captureOdds(num,maxhp,health,condition,key).chance;
-  capture[key]=at(hp,status);
-  if(key!=='masterball')info.balls[key]={healthy:at(maxhp,''),noStatus:at(hp,''),bestHP:capture[key]===at(1,status)};
+// Freeze the night bonus at encounter start, identical offline and on the Worker.
+const chileanHour=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Santiago',hour:'2-digit',hourCycle:'h23'});
+function captureContext(st,b,member){
+ const foe=b.p2.active[0],ally=b.p1.active[0],enc=st.encounter;
+ const id=foe.baseSpecies.num,hour=Number(chileanHour.format(st.created));
+ const fishing=['old_rod','good_rod','super_rod'].includes(enc.method);
+ const c={id,level:foe.level,gender:foe.gender,types:foe.getTypes().map(t=>t.toLowerCase()),
+  allySpecies:ally?.baseSpecies.num,allyLevel:ally?.level,allyGender:ally?.gender,
+  caught:!!member.caught?.[id],shiny:!!foe.set.shiny,comatose:foe.hasAbility('comatose'),
+  moves:b.log.reduce((count,line)=>count+Number(line.startsWith('|move|')),0),
+  fishing,water:enc.habitat==='water'||enc.method==='water_mons',cave:enc.habitat==='cave',night:hour>=20||hour<6};
+ // Preserve Safari bait/rock changes relative to the species' normal rate.
+ if(st.safari&&st.safari.factor!==st.safari.base)c.safariRate=Math.max(1,Math.min(255,st.safari.factor*12.75));
+ return c;
+}
+function captureView(st,b,member){
+ const {hp,maxhp,status}=b.p2.active[0],c=captureContext(st,b,member);
+ const capture={},info={rule:'za',hp,maxhp,status,statusFactor:statusBonus(status),moves:c.moves,balls:{}};
+ const keys=st.safari?['safariball']:captureKeys;
+ for(const key of keys){
+  const at=(health,condition)=>captureOdds(c.id,maxhp,health,condition,key,c);
+  const o=at(hp,status);
+  capture[key]=o.chance;
+  if(key!=='masterball')info.balls[key]={bonus:o.bonus,delta:o.delta,healthy:at(maxhp,'').chance,noStatus:at(hp,'').chance,bestHP:o.chance===at(1,status).chance};
  }
  return {capture,captureInfo:info};
+}
+function receiveCapture(member,caught,key){
+ caught.ot=member.id;
+ caught.captureBall=key;
+ if(key==='healball')heal(caught);
+ if(key==='friendball')caught.friendship=150;
+ addMon(member,caught);
 }
 export function refreshBattle(state,b,now){
  const st=state.battle;st.healthRevision=1;track(state,b);st.revision++;st.turn=b.turn;st.ended=b.ended;
@@ -96,8 +119,8 @@ export function refreshBattle(state,b,now){
   if(!st.temporary){persistTeams(state,b);if(owner){victory(state,st);st.rewarded=true;for(const id of st.rewardOwners||Object.values(st.owners)){const member=state.members.find(m=>m.id===id);afterStoryBattle(campaignFor(state,member),member,st.encounter,st.result);}if(!['wild','ghost'].includes(st.encounter.kind))for(const id of st.rewardOwners||Object.values(st.owners)){const m=state.members.find(m=>m.id===id);m.money+=Math.floor(st.encounter.team.at(-1)[1]*30*(st.encounter.rematch?1/3:1));}}else if(st.encounter.kind==='league')for(const id of Object.values(st.owners))campaignFor(state,state.members.find(m=>m.id===id)).league=0;}
   else if(st.encounter.kind==='practice'&&owner){for(const id of Object.values(st.owners))campaignFor(state,state.members.find(m=>m.id===id)).progress[st.encounter.flag||'training']=true;st.rewarded=true;}
  }
- st.common={id:st.id,rulesGeneration:b.gen,kind:st.kind,encounter:st.encounter.kind,habitat:st.encounter.habitat,method:st.encounter.method,safari:st.safari||null,title:st.encounter.name,temporary:st.temporary,revision:st.revision,turn:b.turn,ended:b.ended,result:st.result,winner:st.winner,rewarded:st.rewarded,deadline:st.deadline,log:publicEvents(b.log,null,st.xpEvents).map(e=>e.line),events:publicEvents(b.log,null,st.xpEvents),sides:b.sides.map(s=>({id:s.id,trainer:st.owners[s.id]?state.members.find(m=>m.id===st.owners[s.id]).name:s.name,owner:st.owners[s.id]||null,ready:s.isChoiceDone(),trainerLook:st.owners[s.id]?state.members.find(m=>m.id===st.owners[s.id]).avatar:st.encounter.trainerLook||'gentleman',trainerPic:st.owners[s.id]?null:st.encounter.trainerPic,trainerClass:st.owners[s.id]?null:st.encounter.trainerClass,roster:s.pokemon.map(p=>({fainted:p.fainted,status:p.status,active:p.isActive})),active:s.active.filter(Boolean).map(p=>({id:p.species.num,form:p.set.campaignForm,name:p.name,level:p.level,gender:p.gender,cloneVariant:!!p.set.cloneVariant,hp:Math.ceil(100*hp(p.hp,p.maxhp)/p.maxhp),status:p.status,fainted:p.fainted}))}))};
- st.views={};for(const [side,id]of Object.entries(st.owners)){const s=b.getSide(side),r=s.activeRequest;const pending=st.pendingClones?.[id],clone=pending&&state.members.find(m=>m.id===id).box.find(m=>m.uid===pending.uid);st.views[id]={side,pendingClone:clone?{uid:clone.uid,name:clone.nickname||species(clone.species).name,species:clone.species,level:clone.level,ready:st.ended||st.turn>pending.turn}:null,cloneUsed:!!st.cloneUsed?.[id],events:publicEvents(b.log,side,st.xpEvents),ready:s.isChoiceDone(),forceSwitch:!!r?.forceSwitch,wait:!!r?.wait,moves:(r?.active?.[0]?.moves||[]).map(m=>({...m,type:b.dex.moves.get(m.id).type,category:b.dex.moves.get(m.id).category,power:b.dex.moves.get(m.id).basePower,accuracy:b.dex.moves.get(m.id).accuracy})),...(st.encounter.kind==='wild'&&b.p2.active[0]?.hp>0?captureView(b.p2.active[0]):{capture:null}),trapped:!!r?.active?.[0]?.trapped,team:s.pokemon.map(p=>({ ...battleProgress(state,st,id,p),uid:p.set.campaignUid,id:p.species.num,form:p.set.campaignForm,name:p.name,cloneVariant:!!p.set.cloneVariant,active:p.isActive,fainted:p.fainted,hp:hp(p.hp,p.maxhp),maxHp:p.maxhp,status:p.status,pp:p.moveSlots.map(m=>({id:m.id,pp:m.pp,maxpp:m.maxpp}))}))};}
+ st.common={id:st.id,rulesGeneration:b.gen,kind:st.kind,encounter:st.encounter.kind,habitat:st.encounter.habitat,method:st.encounter.method,safari:st.safari||null,title:st.encounter.name,temporary:st.temporary,revision:st.revision,turn:b.turn,ended:b.ended,result:st.result,winner:st.winner,rewarded:st.rewarded,deadline:st.deadline,log:publicEvents(b.log,null,st.xpEvents).map(e=>e.line),events:publicEvents(b.log,null,st.xpEvents),sides:b.sides.map(s=>({id:s.id,trainer:st.owners[s.id]?state.members.find(m=>m.id===st.owners[s.id]).name:s.name,owner:st.owners[s.id]||null,ready:s.isChoiceDone(),trainerLook:st.owners[s.id]?state.members.find(m=>m.id===st.owners[s.id]).avatar:st.encounter.trainerLook||'gentleman',trainerPic:st.owners[s.id]?null:st.encounter.trainerPic,trainerClass:st.owners[s.id]?null:st.encounter.trainerClass,roster:s.pokemon.map(p=>({fainted:p.fainted,status:p.status,active:p.isActive})),active:s.active.filter(Boolean).map(p=>({id:p.species.num,form:p.set.campaignForm,name:p.name,level:p.level,gender:p.gender,captureBall:st.model[s.id]?.find(m=>m.uid===p.set.campaignUid)?.captureBall,cloneVariant:!!p.set.cloneVariant,hp:Math.ceil(100*hp(p.hp,p.maxhp)/p.maxhp),status:p.status,fainted:p.fainted}))}))};
+ st.views={};for(const [side,id]of Object.entries(st.owners)){const s=b.getSide(side),r=s.activeRequest;const pending=st.pendingClones?.[id],clone=pending&&state.members.find(m=>m.id===id).box.find(m=>m.uid===pending.uid);st.views[id]={side,pendingClone:clone?{uid:clone.uid,name:clone.nickname||species(clone.species).name,species:clone.species,level:clone.level,ready:st.ended||st.turn>pending.turn}:null,cloneUsed:!!st.cloneUsed?.[id],events:publicEvents(b.log,side,st.xpEvents),ready:s.isChoiceDone(),forceSwitch:!!r?.forceSwitch,wait:!!r?.wait,moves:(r?.active?.[0]?.moves||[]).map(m=>({...m,type:b.dex.moves.get(m.id).type,category:b.dex.moves.get(m.id).category,power:b.dex.moves.get(m.id).basePower,accuracy:b.dex.moves.get(m.id).accuracy})),...(st.encounter.kind==='wild'&&b.p2.active[0]?.hp>0?captureView(st,b,state.members.find(m=>m.id===id)):{capture:null}),trapped:!!r?.active?.[0]?.trapped,team:s.pokemon.map(p=>({ ...battleProgress(state,st,id,p),uid:p.set.campaignUid,id:p.species.num,form:p.set.campaignForm,name:p.name,cloneVariant:!!p.set.cloneVariant,active:p.isActive,fainted:p.fainted,hp:hp(p.hp,p.maxhp),maxHp:p.maxhp,status:p.status,pp:p.moveSlots.map(m=>({id:m.id,pp:m.pp,maxpp:m.maxpp}))}))};}
  if(b.gameType==='doubles')doubleView(st,b);
  st.serialized=JSON.stringify(b.toJSON());
 }
@@ -149,9 +172,9 @@ export function migrateHealth(state){
   if(st.healthRevision===1){
    // Upgrade only the saved preview, without taking a turn or replaying events.
    if(!st.ended&&st.encounter?.kind==='wild'){
-    for(const view of Object.values(st.views||{}))if(view.capture&&!view.captureInfo){
-     const target=resume({battle:st}).p2.active[0];
-     if(target?.hp>0){Object.assign(view,captureView(target));changed=true;}
+    for(const [id,view] of Object.entries(st.views||{}))if(view.capture&&view.captureInfo?.rule!=='za'){
+     const sim=resume({battle:st}),member=state.members.find(m=>m.id===id);
+     if(member&&sim.p2.active[0]?.hp>0){Object.assign(view,captureView(st,sim,member));changed=true;}
     }
    }
    continue;
@@ -173,7 +196,9 @@ export function choose(state,member,input,now){const {st,b,side}=ready(state,mem
  ? /^(?:default|(?:move [1-4](?: -?[12])?|switch [1-6]|pass),(?:move [1-4](?: -?[12])?|switch [1-6]|pass))$/
  : /^(move [1-4]( -?[12])?|switch [1-6]|default)$/;
  if(!valid.test(choice))throw Error('Decisión no válida.');if(!b.choose(side,choice))throw Error('Esa acción no es válida ahora. Revisa el objetivo o cambia de Pokémon.');const prev=st.turn;computerChoices(state,b);if(b.turn!==prev)st.deadline=now+90000;if(b.turn>=150&&!b.ended)b.tie();refreshBattle(state,b,now);}
-export function battleItem(state,member,input,now){const {st,b,s}=ready(state,member,input);if(st.safari)throw Error('Usa las Safari Balls de la reserva.');if(st.temporary||s.activeRequest?.forceSwitch)throw Error('No puedes usar objetos en este combate o durante un cambio obligatorio.');const item=items[input.item];if(!item||!member.bag[input.item])throw Error('No tienes ese objeto.');if(item.rate){if(st.encounter.kind!=='wild'||b.gameType!=='singles')throw Error('Solo puedes capturar Pokémon salvajes en un encuentro individual.');if(member.party.length===6&&member.box.length>=180)throw Error('Tu PC está lleno.');member.bag[input.item]--;const target=b.p2.active[0];const attempt=captureAttempt(target.species.num,target.maxhp,target.hp,target.status,input.item);b.add('ball',input.item,target,attempt.shakes,attempt.caught?'caught':'escaped');if(attempt.caught){const caught=st.model.p2.find(m=>m.uid===target.set.campaignUid);copyBattleState(caught,target);caught.ot=member.id;addMon(member,caught);if(st.encounter.captureFlag)campaignFor(state,member).progress[st.encounter.captureFlag]=true;st.result='captured';b.add('message','¡Pokémon capturado!');b.win(s);refreshBattle(state,b,now);return;}b.add('message','El Pokémon escapó de la Ball.');}
+export function battleItem(state,member,input,now){const {st,b,s}=ready(state,member,input);if(st.safari)throw Error('Usa las Safari Balls de la reserva.');if(st.temporary||s.activeRequest?.forceSwitch)throw Error('No puedes usar objetos en este combate o durante un cambio obligatorio.');const item=items[input.item];if(!item||!member.bag[input.item])throw Error('No tienes ese objeto.');if(item.rate){if(st.encounter.kind!=='wild'||b.gameType!=='singles')throw Error('Solo puedes capturar Pokémon salvajes en un encuentro individual.');if(member.party.length===6&&member.box.length>=180)throw Error('Tu PC está lleno.');const target=b.p2.active[0],context=captureContext(st,b,member);
+ const attempt=captureAttempt(context.id,target.maxhp,target.hp,target.status,input.item,rng,context);
+ member.bag[input.item]--;b.add('ball',input.item,target,attempt.shakes,attempt.caught?'caught':'escaped');if(attempt.caught){const caught=st.model.p2.find(m=>m.uid===target.set.campaignUid);copyBattleState(caught,target);receiveCapture(member,caught,input.item);if(st.encounter.captureFlag)campaignFor(state,member).progress[st.encounter.captureFlag]=true;st.result='captured';b.add('message','¡Pokémon capturado!');b.win(s);refreshBattle(state,b,now);return;}b.add('message','El Pokémon escapó de la Ball.');}
  else if(item.escape){if(st.encounter.kind!=='wild')throw Error('El Poké Muñeco solo funciona contra Pokémon salvajes.');member.bag[input.item]--;st.result='escaped';b.add('message','Usaste un Poké Muñeco y escapaste.');b.win(s);refreshBattle(state,b,now);return;}
  else if(item.volatileCure){const active=s.active[0];if(!active.volatiles[item.volatileCure])throw Error('Tu Pokémon no está confuso.');active.removeVolatile(item.volatileCure);b.add('message','Usaste '+item.name+'. La flauta permanece en tu mochila.');}
  else if(item.boost||item.volatile||item.sideCondition){const active=s.active[0];if(input.mon&&input.mon!==active.set.campaignUid)throw Error('El objeto se usa sobre tu Pokémon activo.');if(item.boost&&(active.boosts[item.boost]||0)>=6||item.volatile&&active.volatiles[item.volatile]||item.sideCondition&&s.sideConditions[item.sideCondition])throw Error('Ese objeto ya no tendrá efecto.');member.bag[input.item]--;b.add('message','Usaste '+item.name+'.');if(item.boost)b.boost({[item.boost]:1},active);if(item.volatile)active.addVolatile(item.volatile);if(item.sideCondition)s.addSideCondition(item.sideCondition);}
@@ -271,9 +296,9 @@ export function safariTurn(state,member,input,now,random=rng){
   if(cmd==='ball'){
    if(member.party.length>=6&&member.box.length>=180)throw Error('El PC está lleno.');if(z.balls<=0)throw Error('No quedan Safari Balls.');
    f.safari_balls=--z.balls;
-   const attempt=rollShakes(shakeOdds(Math.floor(Math.floor(Math.floor(z.factor*1275/100)*15/10)/3)),random);
+   const attempt=captureAttempt(t.baseSpecies.num,t.maxhp,t.hp,t.status,'safariball',random,captureContext(st,b,member));
    b.add('ball','safariball',t,attempt.shakes,attempt.caught?'caught':'escaped');
-   if(attempt.caught){const caught=st.model.p2[0];caught.ot=member.id;addMon(member,caught);st.result='captured';b.win(s);}
+   if(attempt.caught){const caught=st.model.p2[0];receiveCapture(member,caught,'safariball');st.result='captured';b.win(s);}
   }else if(cmd==='bait'){z.bait=Math.min(6,z.bait+2+random(5));z.anger=0;z.factor=Math.max(3,z.factor>>1);b.add('message','Lanzaste cebo. '+t.name+' se acerca a comer.');}
   else{z.anger=Math.min(6,z.anger+2+random(5));z.bait=0;z.factor=Math.min(20,z.factor*2);b.add('message','Lanzaste una piedra. ¡'+t.name+' se ha enfadado!');}
   if(!b.ended){const chance=5*(z.anger?Math.min(20,z.escape*2):z.bait?Math.max(1,z.escape>>2):z.escape);
