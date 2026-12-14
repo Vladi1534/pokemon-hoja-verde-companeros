@@ -1,0 +1,31 @@
+
+/* Account dialogs use the same high-contrast inputs and borders as Mi partida. */
+#modal .acct{display:grid;gap:12px;font:inherit;min-width:0;max-width:100%;color:inherit}
+#modal .acct p{margin:0;line-height:1.45}
+#modal .acct small{font-weight:700;letter-spacing:.09em;font-size:10px;color:#385a70}
+#modal .acct form,#modal .acct label{display:grid;gap:7px;min-width:0}
+#modal .acct label{font-size:13px;font-weight:700}
+#modal .acct input{box-sizing:border-box;min-width:0;width:100%;border-radius:6px;border:2px solid #637f94;padding:9px 11px;background:#fff;color:#132d44;font:16px system-ui}
+#modal .acct :is(input,button):focus-visible{outline:3px solid #b3353c;outline-offset:1px}
+#modal .acct .acct-actions,#modal .acct .acct-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#modal .acct .acct-head{justify-content:space-between;overflow-wrap:anywhere}
+#modal .acct .acct-actions{margin-top:4px}
+#modal .acct .acct-actions button,#modal .acct .acct-head button{min-height:38px;padding:7px 12px}
+#modal .acct .acct-link{justify-self:start;background:none;border:0;text-decoration:underline;box-shadow:none;padding:4px;color:#1e536d}
+#modal .acct .acct-here,#modal .acct li{display:grid;gap:5px;border:1px solid #9aafba;border-radius:8px;background:#fffef0;padding:11px}
+#modal .acct b{display:block;font-size:14px;overflow-wrap:anywhere}
+#modal .acct ol{padding:0;margin:0;list-style:none;display:grid;gap:6px}
+#modal .acct li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;background:#f8fcff}
+#modal .acct .acct-note{font-size:14px;font-weight:bold;color:#146044;grid-row:1}
+#modal .acct .acct-note:empty{display:none}
+#modal .acct .acct-error{color:#962832}
+#modal .acct .acct-help,#modal .acct .acct-here p{font-size:12px}
+#modal .acct footer{display:flex;padding:0;margin:0;border:0;justify-content:flex-start}
+#modal .acct footer button{color:#203e57;background:#e8f1f6}
+@media(max-width:600px),(max-height:550px){
+ #modal .acct{gap:8px}
+ #modal .acct li,#modal .acct .acct-here{padding:7px 9px}
+ #modal .acct .acct-actions button,#modal .acct .acct-head button{padding:6px 9px;min-height:36px}
+ #modal .acct form,#modal .acct label{gap:5px}
+}
+
