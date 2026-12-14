@@ -3,7 +3,12 @@ const Coop={
  active:false,state:null,queue:[],flight:null,seq:0,polling:false,remotes:{},lastGood:0,requestBusy:false,dismissed:null,originalMaps:{},
  endpoint:['terminal.local','kanto-companeros-online.cloudyspoon35.chatgpt.site','kanto-companeros-online.v-jimenez-moroni.chatgpt.site'].includes(location.hostname)?'/api/coop':'https://kanto-companeros-online.v-jimenez-moroni.chatgpt.site/api/coop',
  key(){return Array.from(crypto.getRandomValues(new Uint8Array(18)),n=>n.toString(16).padStart(2,'0')).join('')},
- saved(){try{return JSON.parse(localStorage.getItem('KANTO_COOP_TRAINERS_V1')||'[]')}catch{return[]}},
+ saved(){
+  try{
+   const entries=JSON.parse(localStorage.getItem('KANTO_COOP_TRAINERS_V1')||'[]');
+   return Array.isArray(entries)?entries.filter(s=>typeof s?.room==='string'&&typeof s.key==='string'&&typeof s.name==='string'):[];
+  }catch{return []}
+ },
  remember(){const all=this.saved().filter(s=>s.key!==this.session.key);all.unshift(this.session);try{localStorage.setItem('KANTO_COOP_TRAINERS_V1',JSON.stringify(all.slice(0,12)));sessionStorage.setItem('KANTO_COOP_ACTIVE',this.session.key)}catch{}},
  async api(payload,key=this.session?.key){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);try{const r=await fetch(this.endpoint,{method:'POST',headers:{'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{})},body:JSON.stringify(payload),signal:controller.signal});const data=await r.json().catch(()=>{throw Error('El servidor se está actualizando o no respondió correctamente. Inténtalo de nuevo en un momento.');});if(!r.ok||!data.ok){const error=Error(data.error||'No se pudo conectar con la sala.');error.httpStatus=r.status;throw error;}return data;}finally{clearTimeout(timer)}},
  form(invite=''){

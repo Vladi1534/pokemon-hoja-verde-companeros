@@ -59,6 +59,58 @@ getNode('game').focus=()=>{};
  assert.equal(menu.kind,'personal-title');
  assert.equal(memory.get('KANTO_PERSONAL_V1'),prior);
  memory.clear();
+ // Emergency restart must work even when an interrupted transfer locks movement.
+ const coop=vm.runInContext('Coop',startup);
+ const legacy='POKEMON_HOJA_VERDE_COMPANEROS_V1';
+ const savedKey=client.storage, pendingKey='KANTO_PERSONAL_PENDING';
+ const fixture=new Map([
+  [savedKey,prior],[pendingKey,'{"action":"join","invite":"12345678"}'],[legacy,'invalid'],
+  ['KANTO_COOP_ACTIVE','old-session'],['KANTO_COOP_TRAINERS_V1','[null,{},{"room":3}]'],
+  ['kanto-auth-v1','keep'],['kanto-state-v1:trainer:1','keep'],['KANTO_AUDIO_V1','on'],
+  ['rocket-test-save','keep'],['unrelated','keep']
+ ]);
+ for(const [k,v] of fixture)memory.set(k,v);
+ startup.location.hash='#sala=ABCD1234';
+ await menu.title();
+ assert.match(getNode('modal').innerHTML,/Reiniciar desde cero/);
+ assert.match(getNode('modal').innerHTML,/Completar conexión pendiente/);
+ assert.equal(coop.saved().length,0);
+ getNode('personalReset').onclick();
+ assert.equal(menu.kind,'personal-reset');
+ getNode('resetCancel').onclick();
+ assert.deepEqual(memory,fixture,'cancel is non-destructive');
+ getNode('personalReset').onclick();
+ memory.set(savedKey,'changed');
+ getNode('resetConfirm').onclick();
+ assert.equal(memory.get(savedKey),'changed','do not delete another tab’s updated save');
+ memory.set(savedKey,prior);await menu.title();
+ coop.queue=['left'];coop.seq=19;coop.flight={seq:18};startup.Game.anim={elapsed:1};
+ getNode('personalReset').onclick();getNode('resetConfirm').onclick();
+ assert.equal(menu.kind,'personal-new');
+ assert.match(getNode('modal').innerHTML,/ABCD1234/);
+ assert.match(getNode('modal').innerHTML,/Crear y unirme/);
+ assert.match(getNode('modal').innerHTML,/Jugar en solitario/);
+ assert.equal(client.pending(),null);assert.equal(client.read(),null);
+ assert.equal(coop.seq,0);assert.equal(coop.queue.length,0);assert.equal(coop.flight,null);
+ assert.equal(startup.Game.anim,null);
+ for(const [k,v] of fixture){
+  if([savedKey,pendingKey,legacy,'KANTO_COOP_ACTIVE'].includes(k))assert(!memory.has(k));
+  else assert.equal(memory.get(k),v,k);
+ }
+ menu.close();
+ assert.match(getNode('modal').innerHTML,/Deshacer reinicio/);
+ getNode('personalUndoReset').onclick();
+ assert.equal(client.pending().action,'join');
+ assert.equal(memory.get(savedKey),prior);assert.equal(memory.get(legacy),'invalid');
+ memory.clear();startup.location.hash='';client.invitation=null;await menu.title();
+ getNode('personalReset').onclick();
+ assert.equal(menu.kind,'personal-new');
+ assert.match(getNode('modal').innerHTML,/Elige tu entrenador/);
+ assert(!getNode('modal').innerHTML.includes('Crear y unirme'));
+ assert.equal(memory.size,0,'no saved data is required to use the emergency button');
+ menu.close();
+ console.log('PASS isolated emergency reset, guest link, interrupted transfer, cancel, undo, other tab and unrelated storage');
+
  vm.runInContext("Coop.active=true;Game.mode='world'",startup);
  menu.open('start','');menu.close();
  assert.equal(getNode('modalShade').hidden,true,'an active trainer can return to the map');

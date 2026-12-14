@@ -85,24 +85,24 @@ body.hg-edition:not(.handheld):not(.full-layout) #startButton[data-notice=true]:
 
 
 /* Slot and account screens share the in-game palette and letterforms. */
-#screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]){
+#screen #modal:is([data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset],[data-menu=kanto-account],[data-menu=quick-slots]){
  --edge:16px;--ink:#20344a;color:var(--ink);width:min(540px,100%);min-height:0;height:auto;max-height:100%;overflow:auto;padding:var(--edge);border:3px solid #f5efc4;border-radius:9px;background:repeating-linear-gradient(#fffdec 0 3px,#faf8e7 3px 4px);box-shadow:0 0 0 3px #243348,0 0 0 5px #7dc4c3,0 0 0 7px #203043,0 10px 0 4px #07152966;scrollbar-width:thin;scrollbar-color:#809998 #e3e4cb;font:15px/1.35 system-ui,sans-serif;text-shadow:none
 }
 #screen #modal[data-menu=kanto-account]:has(#acctForm){width:min(452px,100%)}
-#screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) .modal-top{
+#screen #modal:is([data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset],[data-menu=kanto-account],[data-menu=quick-slots]) .modal-top{
  position:relative;isolation:isolate;margin:calc(-1 * var(--edge)) calc(-1 * var(--edge)) 12px;padding:9px var(--edge) 10px;background:linear-gradient(115deg,#205b70,#327f8c 73%,#439a9e 73% 81%,#60b6ae 81%);border-bottom:4px solid #efbf5c;box-shadow:0 2px #344c59;overflow:hidden
 }
-#screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) .modal-top:after{
+#screen #modal:is([data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset],[data-menu=kanto-account],[data-menu=quick-slots]) .modal-top:after{
  content:"";position:absolute;right:12px;top:50%;width:49px;aspect-ratio:1;border:4px solid #163246;border-radius:50%;transform:translateY(-50%) rotate(-24deg);background:radial-gradient(circle,#fff 0 17%,#e6d8cd 18% 21%,#1f3448 22% 32%,transparent 33%),linear-gradient(#f95d56 44%,#19354a 45% 55%,#fffde9 56%);box-shadow:inset 0 -6px 0 #04274823,0 3px #10344844;z-index:-1
 }
-#screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) .eyebrow{font:bold 10px/1.3 system-ui;letter-spacing:1.5px;color:#c9f5db;margin:0 0 3px}
-#screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) #modalTitle{font:normal 29px/1.05 Cartridge,monospace;color:#fff9db;text-shadow:2px 2px #163444;letter-spacing:.5px;margin:0;padding-right:58px}
-#screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) p{font:14px/1.35 system-ui;color:#243e52;margin:0 0 9px}
-#screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) button:not(.state-select,.acct-link){
+#screen #modal:is([data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset],[data-menu=kanto-account],[data-menu=quick-slots]) .eyebrow{font:bold 10px/1.3 system-ui;letter-spacing:1.5px;color:#c9f5db;margin:0 0 3px}
+#screen #modal:is([data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset],[data-menu=kanto-account],[data-menu=quick-slots]) #modalTitle{font:normal 29px/1.05 Cartridge,monospace;color:#fff9db;text-shadow:2px 2px #163444;letter-spacing:.5px;margin:0;padding-right:58px}
+#screen #modal:is([data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset],[data-menu=kanto-account],[data-menu=quick-slots]) p{font:14px/1.35 system-ui;color:#243e52;margin:0 0 9px}
+#screen #modal:is([data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset],[data-menu=kanto-account],[data-menu=quick-slots]) button:not(.state-select,.acct-link){
  font:600 14px/1.2 system-ui;min-height:34px;padding:6px 10px;background:linear-gradient(#fff,#ebf1e5);border:2px solid #496375;border-radius:6px;color:#23364a;box-shadow:inset 0 -3px #dae0d7,0 2px #adc3c0;letter-spacing:0;text-shadow:none
 }
-#screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) :is(button.primary,button#personalNew:first-child,button#stateCloud,button[data-quick=load]:enabled){background:#266b7e;color:white;border-color:#1b4157;box-shadow:inset 0 -3px #175564,0 2px #aec5bb}
-#screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) button:enabled:is(:focus-visible,:hover){outline:2px solid #d94b41;outline-offset:1px}
+#screen #modal:is([data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset],[data-menu=kanto-account],[data-menu=quick-slots]) :is(button.primary,button#personalNew:first-child,button#stateCloud,button[data-quick=load]:enabled){background:#266b7e;color:white;border-color:#1b4157;box-shadow:inset 0 -3px #175564,0 2px #aec5bb}
+#screen #modal:is([data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset],[data-menu=kanto-account],[data-menu=quick-slots]) button:enabled:is(:focus-visible,:hover){outline:2px solid #d94b41;outline-offset:1px}
 #screen #modal[data-menu=personal-title] .save-options{margin:11px 0 13px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #screen #modal[data-menu=personal-title] .save-options button{padding:8px 7px;min-height:38px;font-size:14px;text-align:left}
 #screen #modal[data-menu=personal-title] .save-options button:is(#personalContinue,#personalRocket,:last-child:nth-child(odd)){grid-column:1/-1}
@@ -132,22 +132,22 @@ body.hg-edition:not(.handheld):not(.full-layout) #startButton[data-notice=true]:
 #screen #modal .state-foot [hidden]{display:none!important}
 #screen .hg-menu-footer{flex-wrap:wrap}
 @media(max-width:1150px),(max-height:760px){
- #screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]){--edge:11px}
- #screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) #modalTitle{font-size:24px}
- #screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) .modal-top{padding-block:6px;margin-bottom:9px}
- #screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) .modal-top:after{width:36px}
+ #screen #modal:is([data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset],[data-menu=kanto-account],[data-menu=quick-slots]){--edge:11px}
+ #screen #modal:is([data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset],[data-menu=kanto-account],[data-menu=quick-slots]) #modalTitle{font-size:24px}
+ #screen #modal:is([data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset],[data-menu=kanto-account],[data-menu=quick-slots]) .modal-top{padding-block:6px;margin-bottom:9px}
+ #screen #modal:is([data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset],[data-menu=kanto-account],[data-menu=quick-slots]) .modal-top:after{width:36px}
  #screen #modal .state-row{padding:4px;margin:5px 0;min-height:52px}
  #screen #modal .state-foot{margin-top:6px}
 }
-body.handheld #screen #modalShade:has(#modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots])){padding:9px}
+body.handheld #screen #modalShade:has(#modal:is([data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset],[data-menu=kanto-account],[data-menu=quick-slots])){padding:9px}
 body.handheld #screen #modal .state-panel p span{display:none}
 body.handheld #screen #modal .state-row{display:block}
 body.handheld #screen #modal .state-select{width:100%;padding:0 2px 4px;min-height:32px}
 body.handheld #screen #modal .state-select img{width:34px;height:34px}
 body.handheld #screen #modal .state-select small{font-size:11px;margin-top:1px}
 body.handheld #screen #modal .state-row>div button{flex:1}
-body.handheld #screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) button:not(.state-select,.acct-link){font-size:13px;padding:5px;min-height:32px}
-body.handheld #screen #modal:is([data-menu=personal-title],[data-menu=kanto-account],[data-menu=quick-slots]) .eyebrow{font-size:9px;letter-spacing:.8px}
+body.handheld #screen #modal:is([data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset],[data-menu=kanto-account],[data-menu=quick-slots]) button:not(.state-select,.acct-link){font-size:13px;padding:5px;min-height:32px}
+body.handheld #screen #modal:is([data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset],[data-menu=kanto-account],[data-menu=quick-slots]) .eyebrow{font-size:9px;letter-spacing:.8px}
 body.handheld #screen #modal[data-menu=personal-title] .save-options{grid-template-columns:1fr}
 body.handheld #screen #modal .hg-menu-footer span{display:none}
 
@@ -173,8 +173,8 @@ body.handheld #screen #modal[data-menu=start] .hg-menu-grid button[data-hg-menu=
 @media(max-width:380px){
  body.handheld .edition{display:none}
  body.handheld .wordmark {white-space:nowrap}
- body.handheld #screen #modal:is([data-menu=quick-slots],[data-menu=personal-title],[data-menu=kanto-account]) #modalTitle{font-size:19px;letter-spacing:.1px;padding-right:40px}
- body.handheld #screen #modal:is([data-menu=quick-slots],[data-menu=personal-title],[data-menu=kanto-account]) .modal-top:after{width:28px;border-width:3px;right:7px}
+ body.handheld #screen #modal:is([data-menu=quick-slots],[data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset],[data-menu=kanto-account]) #modalTitle{font-size:19px;letter-spacing:.1px;padding-right:40px}
+ body.handheld #screen #modal:is([data-menu=quick-slots],[data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset],[data-menu=kanto-account]) .modal-top:after{width:28px;border-width:3px;right:7px}
  body.handheld #screen #modal[data-menu=quick-slots] .eyebrow{font-size:8px}
  body.handheld #screen #modal[data-menu=quick-slots] .state-row{margin:4px 0;padding:3px 4px}
  body.handheld #screen #modal[data-menu=quick-slots] .state-select{gap:5px}
@@ -190,3 +190,55 @@ body.handheld #screen #modal[data-menu=start] .hg-menu-grid button[data-hg-menu=
  body.handheld #screen #modal[data-menu=start] .hg-menu-grid button[data-hg-menu=states]:last-child:nth-child(odd){grid-column:auto}
 }
 
+
+/* Start-screen recovery, separate from the ordinary New Game path. */
+#screen #modal[data-menu=personal-title] .save-options #personalReset,
+#screen #modal[data-menu=personal-reset] .save-options #resetConfirm{
+ display:flex;align-items:center;justify-content:flex-start;gap:8px;color:#8b3528;
+ border-color:#af5a43;background:linear-gradient(#fff9ef,#ffebd5);box-shadow:inset 0 -3px #f5d5bc,0 2px #d8bd9e
+}
+#screen #modal[data-menu=personal-reset] .save-options #resetConfirm{background:#ac4430;border-color:#762a20;color:white;box-shadow:inset 0 -3px #8d3424,0 2px #c4aa95}
+#screen #modal[data-menu=personal-title] #personalReset svg{flex:none;width:17px;height:17px}
+#screen #modal[data-menu=personal-title] .save-options #personalUndoReset{grid-column:1/-1;color:#185367;border-color:#438695;background:#e6f8f1}
+#screen #modal[data-menu=personal-reset]{width:min(488px,100%)}
+#screen #modal[data-menu=personal-reset] .restart-tip{padding:9px 11px;border:1px solid #c9af6b;border-left:4px solid #dd9c36;border-radius:5px;background:#fff2c9;font-size:13px}
+#screen #modal[data-menu=personal-reset] .save-options{justify-content:flex-end;margin:13px 0 0}
+#screen #modal[data-menu=personal-new] .coop-form{grid-template-columns:minmax(0,1fr) minmax(95px,31%);gap:9px;margin:11px 0}
+#screen #modal[data-menu=personal-new] .coop-form label{color:#254058}
+#screen #modal[data-menu=personal-new] .coop-form :is(input,select){min-width:0;max-width:100%;min-height:37px;padding:6px 8px;border:2px solid #597689;background:#fff;color:#19374c;font:16px system-ui}
+#screen #modal[data-menu=personal-new] .coop-starters{margin:11px 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+#screen #modal[data-menu=personal-new] .coop-starters label{background:#ebf3ee;border:2px solid #acc6c7;min-width:0;color:#294157;padding:8px 2px}
+#screen #modal[data-menu=personal-new] .coop-starters label:has(input:checked){background:#fff1b9;border-color:#c77d2e}
+#screen #modal[data-menu=personal-new] .coop-starters label:has(input:focus-visible){outline:2px solid #d94b41;outline-offset:1px}
+#screen #modal[data-menu=personal-new] .coop-starters img{max-width:100%}
+#screen #modal[data-menu=personal-new] .coop-starters :is(b,small){margin:3px 0}
+#screen #modal[data-menu=personal-new] .coop-starters input{accent-color:#206479;top:4px;left:4px}
+#screen #modal[data-menu=personal-new] .save-options{gap:7px;margin:9px 0}
+#screen #modal[data-menu=personal-new] #beginHint{font-size:12px;margin:5px 0 0}
+@media(max-width:600px){
+ #screen #modal[data-menu=personal-new] .coop-form{grid-template-columns:minmax(0,1fr) 86px}
+ #screen #modal[data-menu=personal-new] .coop-starters b{font-size:clamp(9px,2.8vw,13px)}
+ #screen #modal[data-menu=personal-new] .coop-starters label{padding-top:13px}
+ #screen #modal[data-menu=personal-new] .save-options button{flex:auto}
+ #screen #modal[data-menu=personal-reset] .save-options{justify-content:stretch}
+ #screen #modal[data-menu=personal-reset] .save-options button{flex:auto;justify-content:center!important}
+}
+@media(max-height:700px){
+ #screen #modal[data-menu=personal-new] .coop-starters img{height:52px}
+ #screen #modal[data-menu=personal-new] .coop-starters label{padding-bottom:3px}
+}
+
+
+#screen #modal #transferHome{margin:6px}
+@media(max-width:440px) {
+ body.handheld #screen #modal:is([data-menu=personal-title],[data-menu=personal-new],[data-menu=personal-reset]) #modalTitle{font-size:clamp(16px,5.1vw,21px);letter-spacing:0;padding-right:42px}
+ body.handheld #screen #modal:is([data-menu=personal-new],[data-menu=personal-reset]){--edge:9px}
+ body.handheld #screen #modal[data-menu=personal-reset] p{font-size:13px;margin:7px 0}
+ body.handheld #screen #modal[data-menu=personal-reset] .restart-tip{font-size:12px;padding:6px}
+ body.handheld #screen #modal[data-menu=personal-new] .save-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ body.handheld #screen #modal[data-menu=personal-new] .save-options button{font-size:12px;padding:4px 1px}
+ body.handheld #screen #modal[data-menu=personal-new] .save-options button:last-child:nth-child(3){grid-column:1/-1}
+ body.handheld #screen #modal[data-menu=personal-new] .coop-form,body.handheld #screen #modal[data-menu=personal-new] .coop-starters{margin:7px 0}
+ body.handheld #screen #modal[data-menu=personal-new] #beginHint{font-size:11px}
+ body.handheld #screen #modal[data-menu=personal-title] .coop-note{font-size:11px}
+}

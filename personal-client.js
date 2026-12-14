@@ -39,7 +39,13 @@ const Personal={
   const verb={host:'Abriendo tu mundo',join:'Entrando al mundo de tu amigo',depart:'Guardando tu visita'}[request.action]||'Conectando';
   UI.open('transfer',UI.top(message?'Falta confirmar la conexión':verb,'PARTIDA EN PAUSA',false)+
    (message?'<p role="alert">'+esc(message)+'</p><p>El movimiento está en pausa hasta confirmar dónde quedó tu entrenador. Revisa tu conexión y vuelve a intentarlo con la misma partida.</p><button class="primary" id="transferRetry">Reintentar conexión</button>':'<p role="status">Espera un momento mientras confirmamos tu partida…</p>'));
-  if(message)$('transferRetry').onclick=()=>this.retryTransfer();
+  if(message){
+   $('transferRetry').onclick=()=>this.retryTransfer();
+   if(!Coop.active){
+    const back=document.createElement('button');back.id='transferHome';back.textContent='Volver al inicio';back.onclick=()=>this.title();
+    $('modal').append(back);
+   }
+  }
  },
  joinForm(code,message=''){
   UI.open('guest-invite',UI.top(message?'No pudimos entrar':'Invitación a un mundo','MULTIJUGADOR')+
@@ -53,12 +59,84 @@ const Personal={
   };
   $('guestSolo').onclick=()=>{this.invitation=null;UI.close(true);};
  },
+ // Only the active trainer and unfinished transfer can affect a new start.
+ // Cloud auth, manual snapshots, friends and the other campaign stay separate.
+ restartKeys(){
+  return [this.storage,'KANTO_PERSONAL_PENDING',typeof STORE==='string'?STORE:'POKEMON_HOJA_VERDE_COMPANEROS_V1'];
+ },
+ restartBusy(){
+  return Coop.active||this.changing||this.connecting||Coop.requestBusy;
+ },
+ requestRestart(){
+  if(this.restartBusy()||UI.kind!=='personal-title')return UI.toast('Espera a que termine la conexión.');
+  let entries;
+  try{
+   entries=this.restartKeys().map(k=>[k,localStorage.getItem(k)]);
+  }catch{return UI.toast('El navegador bloqueó el acceso a la partida local.')}
+  if(entries.every(([,v])=>v===null))return this.restart(entries);
+  const name=this.read()?.portable?.trainer?.name;
+  const pending=entries[1][1]!==null;
+  const hasGame=entries[0][1]!==null||entries[2][1]!==null;
+  const what=!hasGame?'la conexión pendiente':
+   (entries[0][1]!==null&&entries[2][1]!==null?'la partida local y la del formato anterior':name?'la partida local de <b>'+esc(name)+'</b>':'la partida local')+(pending?' y la conexión pendiente':'');
+  UI.open('personal-reset',UI.top('¿Empezar de cero?','AYUDA · PARTIDA LOCAL',false)+
+   `<p>Vas a borrar ${what} de este navegador.</p>
+   <p>Conservas tu cuenta, tus partidas en la nube${this.inviteCode()||this.invitation?', tus espacios rápidos y la invitación':' y tus espacios rápidos'}.</p>
+   <p class="restart-tip">Para deshacerlo, vuelve al inicio antes de crear otro entrenador, recargar o cerrar la página.</p>
+   <div class="save-options"><button id="resetCancel">Cancelar</button><button id="resetConfirm">Reiniciar y elegir</button></div>`);
+  $('resetCancel').onclick=()=>this.title();
+  $('resetConfirm').onclick=()=>this.restart(entries);
+ },
+ restart(entries){
+  if(this.restartBusy()||!['personal-title','personal-reset'].includes(UI.kind))return;
+  const copy=entries.filter(([,v])=>v!==null);
+  const removed=[];
+  try{
+   if(entries.some(([k,v])=>localStorage.getItem(k)!==v)){
+    this.title();return UI.toast('La partida cambió en otra pestaña. Revísala antes de reiniciar.');
+   }
+   for(const [k,v] of copy){localStorage.removeItem(k);removed.push([k,v])}
+  }catch{
+   for(const [k,v] of removed){try{localStorage.setItem(k,v)}catch{}}
+   return UI.toast('No se pudo limpiar la partida. Comprueba los permisos de almacenamiento.');
+  }
+  if(copy.length)this.beforeRestart=copy;
+  try{sessionStorage.removeItem('KANTO_COOP_ACTIVE')}catch{}
+  clearTimeout(Coop.timer);
+  Object.assign(Coop,{state:null,session:null,seq:0,queue:[],flight:null,polling:false,offline:false,moveTimes:[],moveSerials:[],lastSyncError:null});
+  this.epoch++;
+  this.mode='solo';this.record=null;this.engine=null;this.saveError=false;
+  this.invitation=this.inviteCode()||this.invitation||null;
+  Game.anim=null;Input.clear();
+  if(typeof QuickSlots!=='undefined')QuickSlots.update();
+  this.newForm();
+  // Let the worker check for a new build without delaying offline character selection.
+  try{navigator.serviceWorker?.getRegistration().then(r=>r?.update()).catch(()=>{})}catch{}
+ },
+ undoRestart(){
+  if(!this.beforeRestart||this.restartBusy()||UI.kind!=='personal-title')return;
+  const written=[];
+  try{
+   if(this.restartKeys().some(k=>localStorage.getItem(k)!==null)){
+    this.title();return UI.toast('Ya hay otra partida activa. Se ha conservado.');
+   }
+   for(const [k,v] of this.beforeRestart){localStorage.setItem(k,v);written.push(k)}
+  }catch{
+   for(const k of written){try{localStorage.removeItem(k)}catch{}}
+   return UI.toast('No se pudo recuperar la partida. Libera espacio y vuelve a intentar.');
+  }
+  this.beforeRestart=null;
+  if(typeof QuickSlots!=='undefined')QuickSlots.update();
+  this.title();UI.toast('Reinicio deshecho. Tu partida anterior vuelve a estar disponible.');
+ },
  async title(){
   const saved=this.read(),legacy=Game.saved(),old=Coop.saved(),pending=this.pending();
   const code=!pending&&(this.invitation||this.inviteCode());
   if(code)this.invitation=code;
-  UI.open('personal-title',UI.top(code?'Te invitaron a jugar':'Tu aventura en Kanto','KANTO COMPAÑEROS · 3.4.0',false)+`<p>${code?'Mundo <b>'+esc(code)+'</b> · '+(saved?'Continúa con tu entrenador o crea uno nuevo para la visita.':'Pulsa «Nueva partida» para elegir tu entrenador y unirte a tu amigo.'):pending?'Tu partida está en pausa. Confirma la conexión para recuperar el movimiento.':'Juega en solitario o únete al mundo de tus amigos con su código.'}</p><div class="save-options">${pending?'<button class="primary" id="personalResumeTransfer">Completar conexión pendiente</button>':saved?`<button class="primary" id="personalContinue">Continuar como ${esc(saved.portable?.trainer?.name||'entrenador')} · ${saved.mode==='online'?'Online':'1 jugador'}</button>`:''}${!pending&&saved?.portable?.trainer?.progress?.champion&&saved.mode!=='online'?'<button id="personalRocket">Historia alternativa · Team Rocket Edition</button>':''}${!pending?'<button id="personalNew">Nueva partida</button>':''}${legacy&&!saved?'<button id="personalMigrate">Continuar mi partida anterior</button>':''}${typeof KantoAccount!=='undefined'&&KantoAccount.enabled&&!pending?'<button id="personalAccount">Cuenta y nube</button>':''}<button data-action="import">Importar mi partida</button></div>${old.length?`<details class="coop-resumes"><summary>Recuperar una partida online anterior</summary>${old.map((s,i)=>`<button data-old-profile="${i}">${esc(s.name)} · mundo ${esc(s.room.slice(0,6))}</button>`).join('')}<p class="coop-note">Conserva su equipo y convierte su historia actual en progreso personal.</p></details>`:''}<details class="coop-recover"><summary>Tengo una llave de recuperación online</summary><input id="personalRecovery" placeholder="sala.llave privada"><button id="personalRecover">Recuperar entrenador</button></details><p class="coop-note">Hasta 4 jugadores por mundo y 2 por combate. ${typeof KantoAccount!=='undefined'&&KantoAccount.enabled?'Para cambiar de dispositivo, guarda tu partida en la nube o descarga una copia.':'Tu partida se guarda en este navegador. Descarga una copia para llevarla a otro equipo.'}</p>`);
+  UI.open('personal-title',UI.top(code?'Te invitaron a jugar':'Tu aventura en Kanto','KANTO COMPAÑEROS · 3.4.0',false)+`<p>${code?'Mundo <b>'+esc(code)+'</b> · '+(saved?'Continúa con tu entrenador o crea uno nuevo para la visita.':'Pulsa «Nueva partida» para elegir tu entrenador y unirte a tu amigo.'):pending?'Tu partida está en pausa. Confirma la conexión para recuperar el movimiento.':'Juega en solitario o únete al mundo de tus amigos con su código.'}</p><div class="save-options">${pending?'<button class="primary" id="personalResumeTransfer">Completar conexión pendiente</button>':saved?`<button class="primary" id="personalContinue">Continuar como ${esc(saved.portable?.trainer?.name||'entrenador')} · ${saved.mode==='online'?'Online':'1 jugador'}</button>`:''}${!pending&&saved?.portable?.trainer?.progress?.champion&&saved.mode!=='online'?'<button id="personalRocket">Historia alternativa · Team Rocket Edition</button>':''}${!pending?'<button id="personalNew">Nueva partida</button>':''}${legacy&&!saved?'<button id="personalMigrate">Continuar mi partida anterior</button>':''}${typeof KantoAccount!=='undefined'&&KantoAccount.enabled&&!pending?'<button id="personalAccount">Cuenta y nube</button>':''}<button data-action="import">Importar mi partida</button><button id="personalReset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6M3.5 10A9 9 0 1 1 5 18"/></svg>Reiniciar desde cero</button>${this.beforeRestart&&!saved&&!pending&&!legacy?'<button id="personalUndoReset">Deshacer reinicio</button>':''}</div>${old.length?`<details class="coop-resumes"><summary>Recuperar una partida online anterior</summary>${old.map((s,i)=>`<button data-old-profile="${i}">${esc(s.name)} · mundo ${esc(s.room.slice(0,6))}</button>`).join('')}<p class="coop-note">Conserva su equipo y convierte su historia actual en progreso personal.</p></details>`:''}<details class="coop-recover"><summary>Tengo una llave de recuperación online</summary><input id="personalRecovery" placeholder="sala.llave privada"><button id="personalRecover">Recuperar entrenador</button></details><p class="coop-note">Hasta 4 jugadores por mundo y 2 por combate. ${typeof KantoAccount!=='undefined'&&KantoAccount.enabled?'Para cambiar de dispositivo, guarda tu partida en la nube o descarga una copia.':'Tu partida se guarda en este navegador. Descarga una copia para llevarla a otro equipo.'}</p>`);
   if($('personalAccount'))$('personalAccount').onclick=()=>KantoAccount.open();
+  $('personalReset').onclick=()=>this.requestRestart();
+  if($('personalUndoReset'))$('personalUndoReset').onclick=()=>this.undoRestart();
   if($('personalRocket'))$('personalRocket').onclick=()=>this.rocket();
   if($('personalContinue'))$('personalContinue').onclick=()=>this.resume(saved);
   if($('personalResumeTransfer'))$('personalResumeTransfer').onclick=()=>this.retryTransfer();
@@ -70,7 +148,7 @@ const Personal={
  newForm(){
   const code=this.invitation||this.inviteCode();
   const guest=code?'Visita '+Coop.key().slice(0,4).toUpperCase():'';
-  UI.open('personal-new',UI.top(code?'Elige tu entrenador':'Tu aventura empieza en Paleta',code?'INVITACIÓN · '+code:'NUEVO ENTRENADOR · 1 JUGADOR',false)+`<div class="coop-form"><label>Tu nombre<input id="personalName" maxlength="16" value="${guest}" placeholder="Entrenador" autocomplete="nickname"></label><label>Personaje<select id="personalAvatar"><option value="red">Rojo</option><option value="leaf">Hoja</option></select></label></div><div class="coop-starters">${[1,4,7].map((id,i)=>`<label><input type="radio" name="personalStarter" value="${id}" ${i?'':'checked'}><img src="${ASSETS.front[id]}" alt=""><b>${SPECIES[id].name}</b><small>Nivel 5</small></label>`).join('')}</div><div class="save-options"><button class="primary" id="personalBegin">${code?'Crear y unirme':'Comenzar mi partida'}</button>${code?'<button id="personalSolo">Jugar en solitario</button>':''}<button data-action="close">Volver al inicio</button></div><p class="coop-note" id="beginHint" role="status">${code?'Entrarás en Pueblo Paleta con tu propio equipo.':'Muévete con las flechas, WASD o la cruceta táctil.'}</p>`);
+  UI.open('personal-new',UI.top('Elige tu entrenador',code?'INVITACIÓN · '+code:'NUEVO ENTRENADOR · 1 JUGADOR',false)+`<div class="coop-form"><label>Tu nombre<input id="personalName" maxlength="16" value="${guest}" placeholder="Entrenador" autocomplete="nickname"></label><label>Personaje<select id="personalAvatar"><option value="red">Rojo</option><option value="leaf">Hoja</option></select></label></div><div class="coop-starters">${[1,4,7].map((id,i)=>`<label><input type="radio" name="personalStarter" value="${id}" ${i?'':'checked'}><img src="${ASSETS.front[id]}" alt=""><b>${SPECIES[id].name}</b><small>Nivel 5</small></label>`).join('')}</div><div class="save-options"><button class="primary" id="personalBegin">${code?'Crear y unirme':'Comenzar mi partida'}</button>${code?'<button id="personalSolo">Jugar en solitario</button>':''}<button data-action="close">Volver al inicio</button></div><p class="coop-note" id="beginHint" role="status">${code?'Entrarás en Pueblo Paleta con tu propio equipo.':'Muévete con las flechas, WASD o la cruceta táctil.'}</p>`);
   const begin=async join=>{
    if(Coop.active||this.changing||UI.kind!=='personal-new')return;
    try{
@@ -106,6 +184,7 @@ const Personal={
  migrate(raw){try{this.requireEngine();raw=Game.validate(raw);this.backup();const mapping=Object.fromEntries(Object.entries(KANTO_RULES.moves).map(([id,m])=>[m.key,+id]));const profile=PersonalEngine.legacyPersonal(raw,mapping,'Entrenador');this.record={format:'kanto-player',version:1,key:Coop.key(),portable:profile};this.startSolo(profile);UI.toast('Partida anterior convertida. El guardado original sigue disponible.');}catch(e){UI.toast('No pudimos convertir la partida: '+e.message)}},
  startSolo(profile,saved){this.requireEngine();this.engine=new PersonalEngine.LocalGame(profile,saved);this.mode='solo';this.record.portable=this.engine.portable();this.install(this.engine.state(),{room:'local',key:this.record.key,name:this.engine.member.name});this.persist();},
  install(data,session){
+  this.beforeRestart=null;
   clearTimeout(Coop.timer);Coop.cancelPlayback?.();this.epoch++;Coop.queue=[];Coop.flight=null;Coop.polling=false;Coop.requestBusy=false;Coop.lastSyncError=null;Coop.moveTimes=[];Coop.moveSerials=[];
   if(!Coop.active){for(const[id,map]of Object.entries(COOP_WORLD.maps)){Coop.originalMaps[id]=MAPS[id];MAPS[id]=map;}Object.assign(SPECIES,COOP_EXTRA_SPECIES);}
   Coop.active=true;Coop.session=session;Coop.state=null;Coop.remotes={};Coop.dismissed=data.battle?.ended?data.battle.id:null;Coop.sideSignature=null;Coop.lastNotice=null;Coop.offline=false;Coop.effectStamp=null;
